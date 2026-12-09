@@ -11,35 +11,77 @@ const tokenPath = fileURLToPath(
   new URL("../../gmail-token.json", import.meta.url)
 );
 
-const credentials = JSON.parse(
-  fs.readFileSync(credentialsPath, "utf8")
-);
+let gmailClient;
 
-const tokens = JSON.parse(
-  fs.readFileSync(tokenPath, "utf8")
-);
+function getGmailClient() {
+  if (gmailClient) return gmailClient;
 
-const config = credentials.installed || credentials.web;
+  const clientId = process.env.GMAIL_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_CLIENT_SECRET;
+  const refreshToken = process.env.GMAIL_REFRESH_TOKEN;
 
-const oauth2Client = new google.auth.OAuth2(
-  config.client_id,
-  config.client_secret,
-  "http://localhost:3000/oauth2callback"
-);
+  const hasAnyEnvironmentCredentials =
+    clientId || clientSecret || refreshToken;
 
-oauth2Client.setCredentials(tokens);
+  let oauth2Client;
 
-const gmail = google.gmail({
-  version: "v1",
-  auth: oauth2Client,
-});
+  if (clientId && clientSecret && refreshToken) {
+    oauth2Client = new google.auth.OAuth2(
+      clientId,
+      clientSecret,
+      "http://localhost:3000/oauth2callback"
+    );
+
+    oauth2Client.setCredentials({
+      refresh_token: refreshToken,
+    });
+  } else if (hasAnyEnvironmentCredentials) {
+    throw new Error(
+      "Gmail environment configuration is incomplete. Check GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN."
+    );
+  } else {
+    const credentials = JSON.parse(
+      fs.readFileSync(credentialsPath, "utf8")
+    );
+
+    const tokens = JSON.parse(
+      fs.readFileSync(tokenPath, "utf8")
+    );
+
+    const config = credentials.installed || credentials.web;
+
+    if (!config) {
+      throw new Error("Invalid Gmail OAuth client configuration.");
+    }
+
+    oauth2Client = new google.auth.OAuth2(
+      config.client_id,
+      config.client_secret,
+      "http://localhost:3000/oauth2callback"
+    );
+
+    oauth2Client.setCredentials(tokens);
+  }
+
+  gmailClient = google.gmail({
+    version: "v1",
+    auth: oauth2Client,
+  });
+
+  return gmailClient;
+}
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
 }[character]));
 
 const sanitizeDiagnostic = (value) => {
   if (value == null) return undefined;
+
   return String(value)
     .slice(0, 500)
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email]")
@@ -51,6 +93,7 @@ const sanitizeDiagnostic = (value) => {
 
 function getOtpEmailDiagnostics(error) {
   const responseBody = error?.response?.data;
+
   const googleReason = responseBody?.error?.errors?.[0]?.reason
     || responseBody?.error
     || responseBody?.errors?.[0]?.reason;
@@ -59,7 +102,9 @@ function getOtpEmailDiagnostics(error) {
     name: sanitizeDiagnostic(error?.name || "Error"),
     message: sanitizeDiagnostic(error?.message || "Unknown Gmail API error"),
     code: sanitizeDiagnostic(error?.code || error?.cause?.code),
-    status: Number.isInteger(error?.response?.status) ? error.response.status : undefined,
+    status: Number.isInteger(error?.response?.status)
+      ? error.response.status
+      : undefined,
     googleReason: sanitizeDiagnostic(googleReason),
   };
 }
@@ -73,7 +118,7 @@ export async function sendOtpEmail(email, otp, name = "Customer") {
   const from = process.env.GMAIL_USER;
 
   if (!from) {
-    throw new Error("GMAIL_USER is missing from backend .env");
+    throw new Error("GMAIL_USER is missing from backend environment.");
   }
 
   const subject = "Your NexaCart Verification Code";
@@ -126,16 +171,22 @@ NexaCart Team`;
     .replace(/=+$/, "");
 
   let result;
+
   try {
+    const gmail = getGmailClient();
+
     result = await gmail.users.messages.send({
       userId: "me",
       requestBody: { raw },
     });
   } catch (error) {
     const diagnostics = getOtpEmailDiagnostics(error);
+
     logOtpEmailError("Gmail API OTP delivery failed", error);
+
     const safeError = new Error("OTP email delivery failed");
     safeError.otpEmailDiagnostics = diagnostics;
+
     throw safeError;
   }
 
