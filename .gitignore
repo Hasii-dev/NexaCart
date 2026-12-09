@@ -1,0 +1,23 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Private credentials
+gmail-oauth-client.json
+gmail-token.json
+
+# Operating system files
+.DS_Store
+Thumbs.db

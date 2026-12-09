@@ -1,0 +1,79 @@
+.order-track-page { min-height: 75vh; padding: 45px max(5%, calc((100% - 1080px) / 2)) 80px; background: var(--brand-cream); color: var(--brand-ink); }
+.order-track-shell { width: min(100%, 1080px); margin: 0 auto; }
+.order-track-navigation { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+.order-track-navigation a { display: inline-flex; align-items: center; gap: 7px; color: #75634d; font-size: 11px; text-decoration: none; }
+.order-track-navigation a:hover { color: var(--brand-gold); }
+.order-track-heading { margin-bottom: 25px; }
+.order-track-eyebrow,.order-track-section-title > div > span { color: #a17a50; font-size: 9px; font-weight: 700; letter-spacing: 1.8px; }
+.order-track-heading h1 { margin-top: 9px; font: 500 clamp(34px, 5vw, 46px) "Playfair Display", Georgia, serif; }
+.order-track-heading p { margin-top: 8px; color: var(--brand-muted); font-size: 12px; }
+.order-track-heading p span { margin: 0 5px; color: var(--brand-gold); }
+.order-track-status-card { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; padding: 19px 22px; border: 1px solid var(--brand-line); background: var(--brand-ink); color: var(--brand-cream); }
+.order-track-status-icon { display: grid; flex: 0 0 43px; width: 43px; height: 43px; place-items: center; border: 1px solid rgba(177,138,84,.55); color: #d8bd94; }
+.order-track-status-card > div:nth-child(2) { flex: 1; }
+.order-track-status-card > div:nth-child(2) > span { color: #c2ad91; font-size: 8px; font-weight: 700; letter-spacing: 1.5px; }
+.order-track-status-card h2 { margin-top: 4px; font: 500 23px "Playfair Display", Georgia, serif; }
+.order-track-status-card p { margin-top: 4px; color: #c3bcb2; font-size: 10px; }
+.order-track-status-card > strong { color: #e0c496; font: 500 17px "Playfair Display", Georgia, serif; white-space: nowrap; }
+.order-track-status-card.is-cancelled .order-track-status-icon { color: #e2a99f; border-color: rgba(226,169,159,.5); }
+.order-track-cancelled { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; padding: 19px; border: 1px solid #e8ccc5; background: #fff8f5; color: #a45448; }
+.order-track-cancelled > svg { flex: 0 0 auto; margin-top: 2px; }
+.order-track-cancelled h2 { font: 500 19px "Playfair Display", Georgia, serif; }
+.order-track-cancelled p { margin-top: 6px; color: #775e58; font-size: 11px; line-height: 1.7; }
+.order-track-progress,.order-track-card { margin-bottom: 18px; padding: 23px; border: 1px solid var(--brand-line); background: var(--brand-paper); box-shadow: var(--brand-shadow); }
+.order-track-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.order-track-section-title > svg { color: var(--brand-gold); }
+.order-track-section-title h2,.order-track-card-heading h2 { margin-top: 5px; font: 500 22px "Playfair Display", Georgia, serif; }
+.order-track-timeline { position: relative; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 0; margin: 29px 0 4px; padding: 0; list-style: none; }
+.order-track-timeline::before { position: absolute; top: 16px; right: 10%; left: 10%; height: 2px; background: #e7dfd4; content: ""; }
+.order-track-step { position: relative; z-index: 1; display: grid; justify-items: center; gap: 9px; text-align: center; }
+.order-track-node { display: grid; width: 33px; height: 33px; place-items: center; border: 1px solid #ddd4c7; border-radius: 50%; background: var(--brand-paper); color: #9c9285; font-size: 10px; }
+.order-track-step.complete .order-track-node { border-color: #a17a50; background: #a17a50; color: white; }
+.order-track-step.current .order-track-node { border: 2px solid #a17a50; box-shadow: 0 0 0 4px #f3eadc; color: #806747; font-weight: 700; }
+.order-track-step strong { color: #8e857a; font-size: 10px; font-weight: 500; }
+.order-track-step.complete strong,.order-track-step.current strong { color: #3d342b; font-weight: 600; }
+.order-track-step small { display: block; margin-top: 4px; color: #a17a50; font-size: 8px; }
+.order-track-unknown > p { margin-top: 15px; color: var(--brand-muted); font-size: 12px; line-height: 1.7; }
+.order-track-details-grid { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(220px,.7fr); gap: 18px; align-items: start; }
+.order-track-card { min-width: 0; margin: 0; }
+.order-track-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.order-track-card-heading h2 { margin: 0; font-size: 20px; }
+.order-track-card-heading > span { color: var(--brand-muted); font-size: 10px; }
+.order-track-item { display: flex; align-items: center; gap: 13px; padding: 13px 0; border-top: 1px solid #eee8df; }
+.order-track-item img { width: 56px; height: 60px; flex: 0 0 56px; object-fit: cover; background: #f1ede6; }
+.order-track-item > div { flex: 1; min-width: 0; }
+.order-track-item h3 { overflow-wrap: anywhere; color: #3b332a; font-size: 13px; font-weight: 500; }
+.order-track-item p,.order-track-item small { display: block; margin-top: 4px; color: var(--brand-muted); font-size: 10px; }
+.order-track-item > strong { color: #806747; font-size: 11px; white-space: nowrap; }
+.order-track-total { display: flex; justify-content: space-between; gap: 15px; margin-top: 9px; padding-top: 15px; border-top: 1px solid var(--brand-line); font-size: 12px; }
+.order-track-total strong { color: #806747; font-size: 14px; }
+.order-track-address > p { color: #655f56; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
+.order-track-empty { padding: 14px 0; color: var(--brand-muted); font-size: 11px; }
+.order-track-state { display: grid; justify-items: center; gap: 13px; min-height: 280px; align-content: center; color: var(--brand-muted); text-align: center; }
+.order-track-state h1 { color: var(--brand-ink); font: 500 28px "Playfair Display",Georgia,serif; }
+.order-track-state p { max-width: 420px; font-size: 12px; line-height: 1.7; }
+.order-track-state a { display: inline-flex; margin-top: 5px; color: #806747; font-size: 11px; }
+.order-track-error > svg { color: #a45448; }
+.order-track-spinner { width: 25px; height: 25px; border: 2px solid var(--brand-line); border-top-color: var(--brand-gold); border-radius: 50%; animation: order-track-spin .8s linear infinite; }
+@keyframes order-track-spin { to { transform: rotate(360deg); } }
+@media (max-width: 680px) {
+  .order-track-page { padding: 30px 5% 55px; }
+  .order-track-navigation { margin-bottom: 27px; }
+  .order-track-navigation a { font-size: 10px; }
+  .order-track-status-card { align-items: flex-start; padding: 16px 13px; gap: 10px; }
+  .order-track-status-icon { width: 36px; height: 36px; flex-basis: 36px; }
+  .order-track-status-card h2 { font-size: 20px; }
+  .order-track-status-card > strong { font-size: 13px; }
+  .order-track-progress,.order-track-card { padding: 18px 14px; }
+  .order-track-details-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .order-track-timeline { grid-template-columns: 1fr; gap: 0; margin: 23px 0 0 7px; }
+  .order-track-timeline::before { top: 15px; bottom: 28px; left: 15px; width: 2px; height: auto; }
+  .order-track-step { grid-template-columns: 33px 1fr; justify-items: start; align-items: center; gap: 0 12px; min-height: 55px; text-align: left; }
+  .order-track-step > div { display: flex; align-items: baseline; gap: 8px; }
+  .order-track-step small { margin: 0; }
+  .order-track-item { gap: 9px; }
+  .order-track-item img { width: 47px; height: 52px; flex-basis: 47px; }
+}
+@media (prefers-reduced-motion: reduce) { .order-track-spinner { animation-duration: 2s; } }
