@@ -1,23 +1,18 @@
 
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../middleware/rateLimitMiddleware.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
-import pool from "../config/db.js";
 import { sendOtpEmail } from "../config/mailer.js";
 
 const router = express.Router();
 
-const adminLoginLimiter = rateLimit({
+const adminLoginLimiter = createRateLimiter({
+  name: "admin-auth",
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  message: {
-    success: false,
-    message: "Too many login attempts. Please try again after 15 minutes.",
-  },
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
+  message: "Too many login attempts. Please try again after 15 minutes.",
 });
 
 // STEP 1: Verify admin password and send OTP
@@ -49,7 +44,7 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT id, name, email, password_hash
        FROM admin_users
        WHERE email = $1`,
@@ -85,7 +80,7 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
     }
 
     // Prevent repeatedly requesting OTPs within 60 seconds
-    const recentOtp = await pool.query(
+    const recentOtp = await req.db.query(
       `SELECT created_at
        FROM email_otps
        WHERE email = $1
@@ -113,7 +108,7 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
 
     challengeId = crypto.randomUUID();
 
-    await pool.query(
+    await req.db.query(
       `INSERT INTO email_otps
        (challenge_id, email, account_type, purpose, otp_hash, expires_at)
        VALUES ($1, $2, 'admin', 'login', $3, NOW() + INTERVAL '5 minutes')`,
@@ -123,7 +118,7 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
     try {
       await sendOtpEmail(normalizedEmail, otp, "Admin");
     } catch (emailError) {
-      await pool.query(
+      await req.db.query(
         "DELETE FROM email_otps WHERE challenge_id = $1",
         [challengeId]
       );
@@ -146,7 +141,7 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
     console.error("Admin login error:", error.message);
 
     if (challengeId) {
-      await pool.query(
+      await req.db.query(
         "DELETE FROM email_otps WHERE challenge_id = $1",
         [challengeId]
       ).catch(() => {});
@@ -175,7 +170,7 @@ router.post("/verify-otp", adminLoginLimiter, async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT id, email, otp_hash, attempts
        FROM email_otps
        WHERE challenge_id = $1
@@ -216,7 +211,7 @@ router.post("/verify-otp", adminLoginLimiter, async (req, res) => {
       crypto.timingSafeEqual(storedBuffer, submittedBuffer);
 
     if (!isValid) {
-      await pool.query(
+      await req.db.query(
         "UPDATE email_otps SET attempts = attempts + 1 WHERE id = $1 AND attempts < 5",
         [otpRecord.id]
       );
@@ -228,7 +223,7 @@ router.post("/verify-otp", adminLoginLimiter, async (req, res) => {
     }
 
     // Consume OTP so it cannot be reused
-    const consumed = await pool.query(
+    const consumed = await req.db.query(
       `UPDATE email_otps
        SET consumed_at = NOW()
        WHERE id = $1
@@ -246,7 +241,7 @@ router.post("/verify-otp", adminLoginLimiter, async (req, res) => {
       });
     }
 
-    const adminResult = await pool.query(
+    const adminResult = await req.db.query(
       `SELECT id, name, email
        FROM admin_users
        WHERE email = $1`,

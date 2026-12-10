@@ -4,9 +4,8 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import pool from "../config/db.js";
 import { sendOtpEmail, logOtpEmailError } from "../config/mailer.js";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../middleware/rateLimitMiddleware.js";
 
 const router = express.Router();
 
@@ -53,17 +52,16 @@ router.get("/csrf-token", (req, res) => {
   });
   return res.json({ success: true, csrfToken: token });
 });
-const customerAuthLimiter = rateLimit({
+const customerAuthLimiter = createRateLimiter({
+  name: "customer-auth",
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { success: false, message: "Too many verification attempts. Please try again later." },
+  message: "Too many verification attempts. Please try again later.",
 });
 
 router.get("/me", customerMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       "SELECT id, name, email, is_verified FROM customers WHERE id = $1",
       [req.customer.id]
     );
@@ -79,7 +77,7 @@ router.put("/me", customerMiddleware, async (req, res) => {
   const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
   if (!name || name.length > 100) return res.status(400).json({ success: false, message: "Name must be between 1 and 100 characters." });
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       "UPDATE customers SET name = $1 WHERE id = $2 RETURNING id, name, email, is_verified",
       [name, req.customer.id]
     );
@@ -119,7 +117,7 @@ router.post("/register", customerAuthLimiter, async (req, res) => {
       });
     }
 
-    const existing = await pool.query(
+    const existing = await req.db.query(
       "SELECT id, is_verified FROM customers WHERE email = $1",
       [normalizedEmail]
     );
@@ -133,7 +131,7 @@ router.post("/register", customerAuthLimiter, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
 
-    const customerResult = await pool.query(
+    const customerResult = await req.db.query(
       `INSERT INTO customers (name, email, password_hash, is_verified)
        VALUES ($1, $2, $3, FALSE)
        ON CONFLICT (email)
@@ -152,7 +150,7 @@ router.post("/register", customerAuthLimiter, async (req, res) => {
     }
 
     // Enforce 60-second OTP resend cooldown
-    const recentOtp = await pool.query(
+    const recentOtp = await req.db.query(
       `SELECT created_at FROM email_otps
        WHERE email = $1
          AND account_type = 'customer'
@@ -177,7 +175,7 @@ router.post("/register", customerAuthLimiter, async (req, res) => {
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
     const challengeId = crypto.randomUUID();
 
-    await pool.query(
+    await req.db.query(
       `INSERT INTO email_otps
        (challenge_id, email, account_type, purpose, otp_hash, expires_at)
        VALUES ($1, $2, 'customer', 'register', $3, NOW() + INTERVAL '5 minutes')`,
@@ -187,7 +185,7 @@ router.post("/register", customerAuthLimiter, async (req, res) => {
     try {
       await sendOtpEmail(normalizedEmail, otp, name.trim());
     } catch (emailError) {
-      await pool.query(
+      await req.db.query(
         "DELETE FROM email_otps WHERE challenge_id = $1",
         [challengeId]
       );
@@ -235,7 +233,7 @@ router.post("/login", customerAuthLimiter, async (req, res) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT id, name, email, password_hash, is_verified
        FROM customers WHERE email = $1`,
       [normalizedEmail]
@@ -276,7 +274,7 @@ router.post("/login", customerAuthLimiter, async (req, res) => {
       });
     }
 
-    const recentOtp = await pool.query(
+    const recentOtp = await req.db.query(
       `SELECT created_at FROM email_otps
        WHERE email = $1
          AND account_type = 'customer'
@@ -301,7 +299,7 @@ router.post("/login", customerAuthLimiter, async (req, res) => {
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
     const challengeId = crypto.randomUUID();
 
-    await pool.query(
+    await req.db.query(
       `INSERT INTO email_otps
        (challenge_id, email, account_type, purpose, otp_hash, expires_at)
        VALUES ($1, $2, 'customer', 'login', $3, NOW() + INTERVAL '5 minutes')`,
@@ -311,7 +309,7 @@ router.post("/login", customerAuthLimiter, async (req, res) => {
     try {
       await sendOtpEmail(normalizedEmail, otp, customer.name);
     } catch (emailError) {
-      await pool.query(
+      await req.db.query(
         "DELETE FROM email_otps WHERE challenge_id = $1",
         [challengeId]
       );
@@ -359,7 +357,7 @@ router.post("/verify-otp", customerAuthLimiter, async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT id, email, purpose, otp_hash, attempts
        FROM email_otps
        WHERE challenge_id = $1
@@ -395,7 +393,7 @@ router.post("/verify-otp", customerAuthLimiter, async (req, res) => {
       crypto.timingSafeEqual(storedBuffer, submittedBuffer);
 
     if (!isValid) {
-      await pool.query(
+      await req.db.query(
         "UPDATE email_otps SET attempts = attempts + 1 WHERE id = $1 AND attempts < 5",
         [otpRecord.id]
       );
@@ -406,7 +404,7 @@ router.post("/verify-otp", customerAuthLimiter, async (req, res) => {
       });
     }
 
-    const consumed = await pool.query(
+    const consumed = await req.db.query(
       `UPDATE email_otps
        SET consumed_at = NOW()
        WHERE id = $1
@@ -424,7 +422,7 @@ router.post("/verify-otp", customerAuthLimiter, async (req, res) => {
       });
     }
 
-    const customerResult = await pool.query(
+    const customerResult = await req.db.query(
       `SELECT id, name, email
        FROM customers WHERE email = $1`,
       [otpRecord.email]
@@ -440,7 +438,7 @@ router.post("/verify-otp", customerAuthLimiter, async (req, res) => {
     const customer = customerResult.rows[0];
 
     if (otpRecord.purpose === "register") {
-      await pool.query(
+      await req.db.query(
         "UPDATE customers SET is_verified = TRUE WHERE id = $1",
         [customer.id]
       );

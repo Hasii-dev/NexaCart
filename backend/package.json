@@ -13,7 +13,8 @@
     "migrate:product-fragrance-attributes": "node src/scripts/migrateProductFragranceAttributes.js",
     "migrate:review-customer-authorship": "node src/scripts/migrateReviewCustomerAuthorship.js",
     "migrate:order-lookup-indexes": "node src/scripts/migrateOrderLookupIndexes.js",
-    "migrate:order-status-check": "node src/scripts/migrateOrderStatusCheck.js"
+    "migrate:order-status-check": "node src/scripts/migrateOrderStatusCheck.js",
+    "cf:dev": "wrangler dev"
   },
   "keywords": [],
   "author": "",
@@ -35,6 +36,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "wrangler": "^4.172.1"
   }
 }

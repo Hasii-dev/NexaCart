@@ -1,5 +1,4 @@
 import express from "express";
-import pool from "../config/db.js";
 import customerMiddleware from "../middleware/customerMiddleware.js";
 import { activeSaleJoin, saleDiscountAmountExpression, salePriceExpression } from "../config/salePricing.js";
 
@@ -13,7 +12,7 @@ router.post("/", customerMiddleware, async (req, res) => {
   }
 
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `INSERT INTO customer_recently_viewed_products (customer_id, product_id)
        SELECT $1, p.id FROM products p WHERE p.id = $2
        ON CONFLICT (customer_id, product_id)
@@ -33,7 +32,7 @@ router.post("/", customerMiddleware, async (req, res) => {
 
 router.get("/", customerMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT p.*, c.name AS category_name,
               sale.id AS sale_id, sale.name AS sale_name,
               sale.discount_type, sale.discount_value,
@@ -70,7 +69,7 @@ router.get("/", customerMiddleware, async (req, res) => {
 
 router.delete("/", customerMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       "DELETE FROM customer_recently_viewed_products WHERE customer_id = $1",
       [req.customer.id]
     );

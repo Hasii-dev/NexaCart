@@ -1,5 +1,4 @@
 import express from "express";
-import pool from "../config/db.js";
 import adminMiddleware from "../middleware/adminMiddleware.js";
 import { saleDiscountAmountExpression, salePriceExpression } from "../config/salePricing.js";
 
@@ -125,11 +124,11 @@ async function fetchSale(client, id) {
   return result.rows[0];
 }
 
-router.get("/active", async (_req, res) => {
+router.get("/active", async (req, res) => {
   try {
     const salePrice = salePriceExpression("p", "s");
     const discountAmount = saleDiscountAmountExpression("p", "s");
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT s.id, s.name, s.description, s.discount_type, s.discount_value,
               s.all_products, s.starts_at, s.ends_at, s.is_featured, s.banner_image_url,
               COUNT(p.id)::int AS product_count,
@@ -163,9 +162,9 @@ router.get("/active", async (_req, res) => {
   }
 });
 
-router.get("/summary", adminMiddleware, async (_req, res) => {
+router.get("/summary", adminMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(`
+    const result = await req.db.query(`
       SELECT
         COUNT(*) FILTER (WHERE is_active AND starts_at <= CURRENT_TIMESTAMP AND ends_at > CURRENT_TIMESTAMP)::int AS active_sales,
         COUNT(*) FILTER (WHERE is_active AND starts_at > CURRENT_TIMESTAMP AND ends_at > CURRENT_TIMESTAMP)::int AS upcoming_sales,
@@ -185,9 +184,9 @@ router.get("/summary", adminMiddleware, async (_req, res) => {
   }
 });
 
-router.get("/", adminMiddleware, async (_req, res) => {
+router.get("/", adminMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(`
+    const result = await req.db.query(`
       SELECT s.*,
         CASE WHEN s.all_products THEN (SELECT COUNT(*)::int FROM products)
              ELSE COUNT(sp.product_id)::int END AS product_count,
@@ -211,7 +210,7 @@ router.get("/:id", adminMiddleware, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ success: false, message: "Invalid sale ID." });
   try {
-    const sale = await fetchSale(pool, id);
+    const sale = await fetchSale(req.db, id);
     if (!sale) return res.status(404).json({ success: false, message: "Sale not found." });
     return res.json({ success: true, sale });
   } catch (error) {
@@ -227,7 +226,7 @@ router.post("/", adminMiddleware, async (req, res) => {
   let client;
 
   try {
-    client = await pool.connect();
+    client = await req.db.connect();
     await client.query("BEGIN");
     await lockSales(client);
     await assertProductsExist(client, sale.productIds);
@@ -261,7 +260,7 @@ router.put("/:id", adminMiddleware, async (req, res) => {
   let client;
 
   try {
-    client = await pool.connect();
+    client = await req.db.connect();
     await client.query("BEGIN");
     await lockSales(client);
     const existing = await client.query("SELECT id FROM sales WHERE id = $1 FOR UPDATE", [id]);
@@ -298,7 +297,7 @@ router.patch("/:id/status", adminMiddleware, async (req, res) => {
   let client;
 
   try {
-    client = await pool.connect();
+    client = await req.db.connect();
     await client.query("BEGIN");
     await lockSales(client);
     const result = await client.query("SELECT * FROM sales WHERE id=$1 FOR UPDATE", [id]);
@@ -335,7 +334,7 @@ router.delete("/:id", adminMiddleware, async (req, res) => {
   let client;
 
   try {
-    client = await pool.connect();
+    client = await req.db.connect();
     await client.query("BEGIN");
     await lockSales(client);
     const result = await client.query("DELETE FROM sales WHERE id=$1 RETURNING id", [id]);

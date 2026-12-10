@@ -1,6 +1,5 @@
 
 import express from "express";
-import pool from "../config/db.js";
 import adminMiddleware from "../middleware/adminMiddleware.js";
 import {
   deleteProductImage,
@@ -118,7 +117,7 @@ function validateProduct(data) {
 // PUBLIC: Get all products
 router.get("/", async (req, res) => {
   try {
-    const result = await pool.query(`
+    const result = await req.db.query(`
       SELECT p.*, c.name AS category_name, ${saleProductColumns},
         COALESCE(sales_stats.quantity_sold, 0)::int AS quantity_sold
       FROM products p
@@ -157,7 +156,7 @@ router.get("/pricing", async (req, res) => {
   }
 
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT p.*, c.name AS category_name, ${saleProductColumns}
        FROM products p
        LEFT JOIN categories c ON p.category_id = c.id
@@ -180,7 +179,7 @@ router.get("/:id/recommendations", async (req, res) => {
   }
 
   try {
-    const sourceResult = await pool.query(
+    const sourceResult = await req.db.query(
       "SELECT id, category_id, brand FROM products WHERE id = $1",
       [id]
     );
@@ -190,7 +189,7 @@ router.get("/:id/recommendations", async (req, res) => {
 
     const source = sourceResult.rows[0];
     const [relatedResult, togetherResult] = await Promise.all([
-      pool.query(
+      req.db.query(
         `WITH ranked AS (
            SELECT p.id,
              CASE
@@ -225,7 +224,7 @@ router.get("/:id/recommendations", async (req, res) => {
                   p.id ASC`,
         [id, source.category_id, source.brand]
       ),
-      pool.query(
+      req.db.query(
         `WITH source_orders AS (
            SELECT DISTINCT o.id AS order_id
            FROM orders o
@@ -280,7 +279,7 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT p.*, c.name AS category_name, ${saleProductColumns}
        FROM products p
        LEFT JOIN categories c ON p.category_id = c.id
@@ -342,7 +341,7 @@ router.post("/", adminMiddleware, receiveProductImage, async (req, res) => {
 
     uploadedImagePath = await saveProductImage(req.file);
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `INSERT INTO products
        (name, brand, description, price, stock, image_url,
         category_id, is_featured, fragrance_concentration, scent_family)
@@ -393,7 +392,7 @@ router.patch("/:id/stock", adminMiddleware, async (req, res) => {
     return res.status(400).json({ success: false, message: "Stock must be a non-negative whole number." });
   }
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `UPDATE products SET stock = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2
        RETURNING id, name, stock`, [stock, id]
     );
@@ -444,7 +443,7 @@ router.put("/:id", adminMiddleware, receiveProductImage, async (req, res) => {
       scent_family,
     } = body;
 
-    const existingProduct = await pool.query(
+    const existingProduct = await req.db.query(
       "SELECT image_url FROM products WHERE id = $1",
       [id]
     );
@@ -459,7 +458,7 @@ router.put("/:id", adminMiddleware, receiveProductImage, async (req, res) => {
     const previousImagePath = existingProduct.rows[0].image_url;
     uploadedImagePath = await saveProductImage(req.file);
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `UPDATE products
        SET name = $1,
            brand = $2,
@@ -540,7 +539,7 @@ router.delete("/:id", adminMiddleware, async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    const result = await req.db.query(
       "DELETE FROM products WHERE id = $1 RETURNING id",
       [id]
     );

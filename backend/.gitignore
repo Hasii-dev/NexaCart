@@ -21,3 +21,6 @@ gmail-token.json
 
 # Uploaded product images
 uploads/
+
+# Cloudflare Wrangler local state
+.wrangler/

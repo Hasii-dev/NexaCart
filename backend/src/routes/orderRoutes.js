@@ -1,7 +1,6 @@
 import customerMiddleware from "../middleware/customerMiddleware.js";
 import adminMiddleware from "../middleware/adminMiddleware.js";
 import express from "express";
-import pool from "../config/db.js";
 import optionalCustomerMiddleware from "../middleware/optionalCustomerMiddleware.js";
 import { saleDiscountAmountExpression, salePriceExpression } from "../config/salePricing.js";
 
@@ -66,7 +65,7 @@ router.post("/", optionalCustomerMiddleware, async (req, res) => {
   let transactionStarted = false;
 
   try {
-    client = await pool.connect();
+    client = await req.db.connect();
     await client.query("BEGIN");
     transactionStarted = true;
 
@@ -219,7 +218,7 @@ router.post("/", optionalCustomerMiddleware, async (req, res) => {
     });
   } catch (error) {
     if (transactionStarted) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => {});
     }
 
     console.error("Order creation error:", error.message);
@@ -241,7 +240,7 @@ router.post("/", optionalCustomerMiddleware, async (req, res) => {
 // ADMIN: Get all customer orders
 router.get("/", adminMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(`
+    const result = await req.db.query(`
       SELECT
         o.*,
         COALESCE(
@@ -279,7 +278,7 @@ router.get("/", adminMiddleware, async (req, res) => {
 // CUSTOMER: Get logged-in customer's orders
 router.get("/my-orders", customerMiddleware, async (req, res) => {
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT
          o.*,
          COALESCE(
@@ -322,7 +321,7 @@ router.get("/:id/track", customerMiddleware, async (req, res) => {
     return res.status(404).json({ success: false, message: "Order not found." });
   }
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT o.id, o.created_at, o.status, o.total_amount, o.address, o.city,
         COALESCE(
           json_agg(json_build_object(
@@ -381,7 +380,7 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
       Delivered: [],
       Cancelled: [],
     };
-    client = await pool.connect();
+    client = await req.db.connect();
     await client.query("BEGIN");
     transactionStarted = true;
     const current = await client.query("SELECT status FROM orders WHERE id = $1 FOR UPDATE", [id]);
@@ -456,7 +455,7 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
       order: result.rows[0],
     });
   } catch (error) {
-    if (transactionStarted) await client.query("ROLLBACK");
+    if (transactionStarted) await client.query("ROLLBACK").catch(() => {});
     console.error("Update order status error:", error.message);
 
     res.status(500).json({

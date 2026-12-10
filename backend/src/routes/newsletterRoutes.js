@@ -1,14 +1,12 @@
 import express from "express";
-import rateLimit from "express-rate-limit";
-import pool from "../config/db.js";
+import { createRateLimiter } from "../middleware/rateLimitMiddleware.js";
 
 const router = express.Router();
-const subscribeLimiter = rateLimit({
+const subscribeLimiter = createRateLimiter({
+  name: "newsletter",
   windowMs: 15 * 60 * 1000,
   limit: 5,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { success: false, message: "Too many attempts. Please try again later." },
+  message: "Too many attempts. Please try again later.",
 });
 
 const emailPattern = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
@@ -25,7 +23,7 @@ router.post("/subscribe", subscribeLimiter, async (req, res) => {
   }
 
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       `INSERT INTO newsletter_subscribers (email)
        VALUES ($1)
        ON CONFLICT (email) DO NOTHING

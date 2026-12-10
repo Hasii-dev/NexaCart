@@ -1,11 +1,15 @@
 
 import express from "express";
-import pool from "../config/db.js";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../middleware/rateLimitMiddleware.js";
 import customerMiddleware from "../middleware/customerMiddleware.js";
 
 const router = express.Router();
-const reviewLimiter = rateLimit({ windowMs: 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { success: false, message: "Please wait before submitting another review." } });
+const reviewLimiter = createRateLimiter({
+  name: "reviews",
+  windowMs: 60 * 1000,
+  limit: 5,
+  message: "Please wait before submitting another review.",
+});
 
 // GET reviews for a specific product
 router.get("/:productId", async (req, res) => {
@@ -13,14 +17,14 @@ router.get("/:productId", async (req, res) => {
     const productId = Number(req.params.productId);
     if (!Number.isInteger(productId) || productId < 1) return res.status(400).json({ success: false, message: "Invalid product ID." });
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `SELECT * FROM reviews
        WHERE product_id = $1
        ORDER BY created_at DESC`,
       [productId]
     );
 
-    const averageResult = await pool.query(
+    const averageResult = await req.db.query(
       `SELECT ROUND(AVG(rating), 1) AS average_rating,
               COUNT(*) AS total_reviews
        FROM reviews
@@ -62,7 +66,7 @@ router.post("/", reviewLimiter, customerMiddleware, async (req, res) => {
       });
     }
 
-    const customerResult = await pool.query(
+    const customerResult = await req.db.query(
       "SELECT id, name FROM customers WHERE id = $1",
       [req.customer.id]
     );
@@ -76,7 +80,7 @@ router.post("/", reviewLimiter, customerMiddleware, async (req, res) => {
 
     const customer = customerResult.rows[0];
 
-    const result = await pool.query(
+    const result = await req.db.query(
       `INSERT INTO reviews
        (product_id, customer_id, customer_name, rating, comment)
        VALUES ($1, $2, $3, $4, $5)
@@ -109,7 +113,7 @@ router.post("/", reviewLimiter, customerMiddleware, async (req, res) => {
 // GET average ratings for all products
 router.get("/", async (req, res) => {
   try {
-    const result = await pool.query(`
+    const result = await req.db.query(`
       SELECT
         p.id AS product_id,
         COALESCE(ROUND(AVG(r.rating)::numeric, 1), 0) AS average_rating,

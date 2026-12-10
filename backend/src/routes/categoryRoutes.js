@@ -1,13 +1,12 @@
 
 import express from "express";
-import pool from "../config/db.js";
 
 const router = express.Router();
 
 // Get all product categories
 router.get("/", async (req, res) => {
   try {
-    const result = await pool.query(
+    const result = await req.db.query(
       "SELECT * FROM categories ORDER BY name ASC"
     );
 
