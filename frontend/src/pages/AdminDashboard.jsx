@@ -53,12 +53,16 @@ function AdminDashboard() {
   }, [grain]);
 
   useEffect(() => {
-    if (!token) navigate("/admin/login", { replace: true });
-    else {
-      // Dashboard fetching is asynchronous; state changes happen after the request resolves.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      fetchDashboard();
+    if (!token) {
+      navigate("/admin/login", { replace: true });
+      return undefined;
     }
+
+    // Dashboard fetching is asynchronous; state changes happen after the request resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchDashboard();
+    window.addEventListener("focus", fetchDashboard);
+    return () => window.removeEventListener("focus", fetchDashboard);
   }, [fetchDashboard, navigate, token]);
 
   const logout = () => { sessionStorage.removeItem("adminToken"); sessionStorage.removeItem("adminInfo"); setAdmin(null); navigate("/admin/login", { replace: true }); };

@@ -9,7 +9,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "96a18abc7ce3470c86d57ba"
+      "id": "96a18abc7ce3470c86d57baabc40d9a4"
     }
   ],
   "durable_objects": {
@@ -26,4 +26,9 @@
       "new_sqlite_classes": ["RateLimiter"]
     }
   ]
+  ,
+"vars": {
+  "GMAIL_USER": "hasiimalik12@gmail.com",
+  "NODE_ENV": "production"
+}
 }

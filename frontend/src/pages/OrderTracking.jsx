@@ -5,7 +5,7 @@ import { resolveImageUrl } from "../config/api";
 import { customerFetch } from "../utils/customerAuth";
 import "./OrderTracking.css";
 
-const stages = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered"];
+const stages = ["Pending", "Processing", "Confirmed", "Packed", "Shipped", "Delivered"];
 const money = (amount) => new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(Number(amount) || 0);
 const formatDate = (value) => value ? new Date(value).toLocaleDateString("en-PK", { day: "numeric", month: "long", year: "numeric" }) : "Date unavailable";
 
@@ -18,20 +18,42 @@ export default function OrderTracking() {
 
   useEffect(() => {
     let active = true;
-    customerFetch(`/orders/${encodeURIComponent(id)}/track`, { method: "GET" })
-      .then(async (response) => {
+    let requestInFlight = false;
+    let hasLoadedOrder = false;
+
+    const loadOrder = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+
+      try {
+        const response = await customerFetch(`/orders/${encodeURIComponent(id)}/track`, { method: "GET" });
         const data = await response.json().catch(() => ({}));
         if (response.status === 401) {
           navigate("/login", { replace: true });
-          return null;
+          return;
         }
         if (!response.ok) throw new Error(response.status === 404 ? "We couldn’t find that order in your account." : data.message || "Could not load order tracking.");
-        return data.order;
-      })
-      .then((result) => { if (active && result) { setOrder(result); setError(""); } })
-      .catch((requestError) => { if (active) setError(requestError.message || "Could not load order tracking."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+        if (active && data.order) {
+          setOrder(data.order);
+          setError("");
+          hasLoadedOrder = true;
+        }
+      } catch (requestError) {
+        if (active && !hasLoadedOrder) setError(requestError.message || "Could not load order tracking.");
+      } finally {
+        requestInFlight = false;
+        if (active) setLoading(false);
+      }
+    };
+
+    loadOrder();
+    const refreshInterval = window.setInterval(loadOrder, 15000);
+    window.addEventListener("focus", loadOrder);
+    return () => {
+      active = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener("focus", loadOrder);
+    };
   }, [id, navigate]);
 
   const status = String(order?.status || "").toLowerCase();

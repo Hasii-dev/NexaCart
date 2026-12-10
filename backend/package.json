@@ -14,6 +14,7 @@
     "migrate:review-customer-authorship": "node src/scripts/migrateReviewCustomerAuthorship.js",
     "migrate:order-lookup-indexes": "node src/scripts/migrateOrderLookupIndexes.js",
     "migrate:order-status-check": "node src/scripts/migrateOrderStatusCheck.js",
+    "migrate:order-status-packed": "node src/scripts/migrateOrderStatusPacked.js",
     "cf:dev": "wrangler dev"
   },
   "keywords": [],

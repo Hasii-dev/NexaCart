@@ -363,7 +363,7 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid order ID." });
     }
 
-    const allowedStatuses = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
+    const allowedStatuses = ["Pending", "Processing", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -373,9 +373,10 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
     }
 
     const transitions = {
-      Pending: ["Confirmed", "Processing", "Cancelled"],
-      Confirmed: ["Processing", "Cancelled"],
-      Processing: ["Shipped", "Cancelled"],
+      Pending: ["Processing", "Confirmed", "Cancelled"],
+      Processing: ["Confirmed", "Cancelled"],
+      Confirmed: ["Packed", "Cancelled"],
+      Packed: ["Shipped", "Cancelled"],
       Shipped: ["Delivered", "Cancelled"],
       Delivered: [],
       Cancelled: [],

@@ -62,6 +62,38 @@ export default function CustomerAccount() {
   }, []);
 
   useEffect(() => {
+    if (!customer) return undefined;
+
+    let active = true;
+    let requestInFlight = false;
+
+    const refreshOrders = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const response = await customerFetch("/orders/my-orders", { method: "GET" });
+        const data = await response.json().catch(() => ({}));
+        if (active && response.ok && Array.isArray(data.orders)) {
+          setOrders(data.orders);
+          setOrdersError("");
+        }
+      } catch {
+        // Keep the last known order list if a background refresh fails.
+      } finally {
+        requestInFlight = false;
+      }
+    };
+
+    const refreshInterval = window.setInterval(refreshOrders, 15000);
+    window.addEventListener("focus", refreshOrders);
+    return () => {
+      active = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener("focus", refreshOrders);
+    };
+  }, [customer]);
+
+  useEffect(() => {
     if (busy || location.hash !== "#order-history") return;
     const frame = window.requestAnimationFrame(() => document.getElementById("order-history")?.scrollIntoView({ behavior: "smooth" }));
     return () => window.cancelAnimationFrame(frame);

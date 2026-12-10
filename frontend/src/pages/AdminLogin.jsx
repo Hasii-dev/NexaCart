@@ -1,11 +1,13 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   LockKeyhole,
   Mail,
   ArrowLeft,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import "./Admin.css";
 import { API_URL } from "../config/api";
@@ -16,12 +18,39 @@ function AdminLogin() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [otp, setOtp] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState(Array(6).fill(""));
   const [challengeId, setChallengeId] = useState("");
   const [otpStep, setOtpStep] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const otpInputRefs = useRef([]);
+
+  useEffect(() => {
+    if (otpStep) otpInputRefs.current[0]?.focus();
+  }, [otpStep]);
+
+  const updateOtpFromPaste = (text) => {
+    const digits = text.replace(/\D/g, "").slice(0, 6);
+    setOtp(Array.from({ length: 6 }, (_, index) => digits[index] || ""));
+    otpInputRefs.current[Math.min(digits.length, 5)]?.focus();
+    setError("");
+  };
+
+  const handleOtpChange = (index, value) => {
+    const digits = value.replace(/\D/g, "");
+    if (digits.length > 1) {
+      updateOtpFromPaste(digits);
+      return;
+    }
+
+    const nextOtp = [...otp];
+    nextOtp[index] = digits;
+    setOtp(nextOtp);
+    setError("");
+    if (digits && index < 5) otpInputRefs.current[index + 1]?.focus();
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -60,7 +89,8 @@ function AdminLogin() {
     setError("");
     setMessage("");
 
-    if (!/^\d{6}$/.test(otp)) {
+    const otpValue = otp.join("");
+    if (!/^\d{6}$/.test(otpValue)) {
       setError("Please enter a valid six-digit OTP.");
       return;
     }
@@ -73,7 +103,7 @@ function AdminLogin() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ challengeId, otp }),
+        body: JSON.stringify({ challengeId, otp: otpValue }),
       });
 
       const data = await response.json();
@@ -95,7 +125,7 @@ function AdminLogin() {
 
   const goBackToLogin = () => {
     setOtpStep(false);
-    setOtp("");
+    setOtp(Array(6).fill(""));
     setChallengeId("");
     setError("");
     setMessage("");
@@ -138,15 +168,24 @@ function AdminLogin() {
 
             <label>Password</label>
 
-            <div className="admin-input">
+            <div className="admin-input password-input">
               <LockKeyhole size={18} />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter admin password"
                 required
               />
+              <button
+                type="button"
+                className="password-visibility-toggle"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
             {error && <p className="error-message">{error}</p>}
@@ -161,35 +200,51 @@ function AdminLogin() {
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp}>
-            <label>Email Verification Code</label>
+            <label>Verification Code</label>
 
-            <div className="admin-input">
+            <div className={`otp-input-group${error ? " has-error" : ""}`}>
               <ShieldCheck size={18} />
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={otp}
-                onChange={(e) =>
-                  setOtp(e.target.value.replace(/\D/g, ""))
-                }
-                placeholder="Enter 6-digit OTP"
-                required
-              />
+              <div className="otp-digit-fields" role="group" aria-label="Six-digit verification code">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <input
+                    key={index}
+                    ref={(element) => { otpInputRefs.current[index] = element; }}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={index === 0 ? 6 : 1}
+                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                    aria-label={`Verification digit ${index + 1}`}
+                    aria-invalid={Boolean(error)}
+                    value={otp[index]}
+                    onChange={(event) => handleOtpChange(index, event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Backspace" && !otp[index] && index > 0) {
+                        otpInputRefs.current[index - 1]?.focus();
+                      } else if (event.key === "ArrowLeft" && index > 0) {
+                        otpInputRefs.current[index - 1]?.focus();
+                      } else if (event.key === "ArrowRight" && index < 5) {
+                        otpInputRefs.current[index + 1]?.focus();
+                      }
+                    }}
+                    onPaste={(event) => {
+                      event.preventDefault();
+                      updateOtpFromPaste(event.clipboardData.getData("text"));
+                    }}
+                    required={index === 0}
+                  />
+                ))}
+              </div>
             </div>
 
-            {message && (
-              <p style={{ color: "green", marginBottom: "12px" }}>
-                {message}
-              </p>
-            )}
+            {message && <p className="admin-login-success" role="status">{message}</p>}
 
-            {error && <p className="error-message">{error}</p>}
+            {error && <p className="error-message" role="alert">{error}</p>}
 
             <button
               type="submit"
               className="checkout-button admin-login-button"
-              disabled={loading || otp.length !== 6}
+              disabled={loading || otp.join("").length !== 6}
             >
               {loading ? "VERIFYING..." : "VERIFY & SIGN IN"}
             </button>
@@ -209,10 +264,6 @@ function AdminLogin() {
               <ArrowLeft size={16} /> Back to Login
             </button>
           </form>
-        )}
-
-        {!otpStep && error && (
-          <p className="error-message">{error}</p>
         )}
 
         <p className="admin-login-footer">

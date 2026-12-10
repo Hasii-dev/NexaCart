@@ -1,19 +1,7 @@
-
-import fs from "fs";
-import { google } from "googleapis";
-import { fileURLToPath } from "url";
-
-const credentialsPath = fileURLToPath(
-  new URL("../../gmail-oauth-client.json", import.meta.url)
-);
-
-const tokenPath = fileURLToPath(
-  new URL("../../gmail-token.json", import.meta.url)
-);
-
 let gmailClient;
 
-function getGmailClient() {
+
+async function getGmailClient() {
   if (gmailClient) return gmailClient;
 
   const clientId = process.env.GMAIL_CLIENT_ID;
@@ -24,6 +12,7 @@ function getGmailClient() {
     clientId || clientSecret || refreshToken;
 
   let oauth2Client;
+  const { google } = await import("googleapis");
 
   if (clientId && clientSecret && refreshToken) {
     oauth2Client = new google.auth.OAuth2(
@@ -40,12 +29,20 @@ function getGmailClient() {
       "Gmail environment configuration is incomplete. Check GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN."
     );
   } else {
+    const fs = await import("node:fs/promises");
+
     const credentials = JSON.parse(
-      fs.readFileSync(credentialsPath, "utf8")
+      await fs.readFile(
+        new URL("../../gmail-oauth-client.json", import.meta.url),
+        "utf8"
+      )
     );
 
     const tokens = JSON.parse(
-      fs.readFileSync(tokenPath, "utf8")
+      await fs.readFile(
+        new URL("../../gmail-token.json", import.meta.url),
+        "utf8"
+      )
     );
 
     const config = credentials.installed || credentials.web;
@@ -173,7 +170,7 @@ NexaCart Team`;
   let result;
 
   try {
-    const gmail = getGmailClient();
+    const gmail = await getGmailClient();
 
     result = await gmail.users.messages.send({
       userId: "me",

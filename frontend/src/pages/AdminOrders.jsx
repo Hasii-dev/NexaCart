@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -21,9 +21,10 @@ import "./Admin.css";
 import { API_URL } from "../config/api";
 
 const nextOrderStatuses = {
-  Pending: ["Confirmed", "Processing", "Cancelled"],
-  Confirmed: ["Processing", "Cancelled"],
-  Processing: ["Shipped", "Cancelled"],
+  Pending: ["Processing", "Confirmed", "Cancelled"],
+  Processing: ["Confirmed", "Cancelled"],
+  Confirmed: ["Packed", "Cancelled"],
+  Packed: ["Shipped", "Cancelled"],
   Shipped: ["Delivered", "Cancelled"],
   Delivered: [],
   Cancelled: [],
@@ -35,7 +36,8 @@ function AdminOrders() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [updatingOrder, setUpdatingOrder] = useState(null);
+  const [updatingOrders, setUpdatingOrders] = useState(() => new Set());
+  const updatingOrderIdsRef = useRef(new Set());
 
   const token = sessionStorage.getItem("adminToken");
 
@@ -75,9 +77,13 @@ function AdminOrders() {
   }, [fetchOrders, navigate, token]);
 
   const updateStatus = async (orderId, status) => {
-    try {
-      setUpdatingOrder(orderId);
+    const orderKey = String(orderId);
+    if (updatingOrderIdsRef.current.has(orderKey)) return;
 
+    updatingOrderIdsRef.current.add(orderKey);
+    setUpdatingOrders((current) => new Set(current).add(orderKey));
+
+    try {
       const response = await fetch(
         `${API_URL}/orders/${orderId}/status`,
         {
@@ -96,17 +102,31 @@ function AdminOrders() {
         throw new Error(data.message || "Status update failed.");
       }
 
+      const savedOrder = data.order;
+      if (String(savedOrder?.id) !== orderKey || typeof savedOrder?.status !== "string") {
+        throw new Error("The server did not return the saved order status.");
+      }
+
       setOrders((previousOrders) =>
         previousOrders.map((order) =>
-          order.id === orderId ? { ...order, status } : order
+          String(order.id) === orderKey ? { ...order, status: savedOrder.status } : order
         )
       );
+      await fetchOrders();
 
       alert("Order status updated successfully!");
     } catch (err) {
+      // Reconcile in case the server committed the update but the response failed,
+      // or another admin changed the order while this page was open.
+      await fetchOrders();
       alert(err.message);
     } finally {
-      setUpdatingOrder(null);
+      updatingOrderIdsRef.current.delete(orderKey);
+      setUpdatingOrders((current) => {
+        const next = new Set(current);
+        next.delete(orderKey);
+        return next;
+      });
     }
   };
 
@@ -121,6 +141,8 @@ function AdminOrders() {
         return "status-confirmed";
       case "processing":
         return "status-processing";
+      case "packed":
+        return "status-packed";
       case "shipped":
         return "status-shipped";
       case "delivered":
@@ -405,7 +427,7 @@ function AdminOrders() {
                   <select
                     className="admin-order-status-select"
                     value={order.status}
-                    disabled={updatingOrder === order.id}
+                    disabled={updatingOrders.has(String(order.id))}
                     onChange={(e) =>
                       updateStatus(order.id, e.target.value)
                     }
@@ -413,7 +435,7 @@ function AdminOrders() {
                     {[order.status, ...(nextOrderStatuses[order.status] || [])].filter((value, index, all) => value && all.indexOf(value) === index).map((status) => <option value={status} key={status}>{status}</option>)}
                   </select>
 
-                  {updatingOrder === order.id && (
+                  {updatingOrders.has(String(order.id)) && (
                     <span className="admin-status-saving">
                       Updating...
                     </span>
