@@ -444,6 +444,19 @@ router.put("/:id", adminMiddleware, receiveProductImage, async (req, res) => {
       scent_family,
     } = body;
 
+    const existingProduct = await pool.query(
+      "SELECT image_url FROM products WHERE id = $1",
+      [id]
+    );
+
+    if (existingProduct.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
+    const previousImagePath = existingProduct.rows[0].image_url;
     uploadedImagePath = await saveProductImage(req.file);
 
     const result = await pool.query(
@@ -479,11 +492,19 @@ router.put("/:id", adminMiddleware, receiveProductImage, async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      await deleteProductImage(uploadedImagePath);
+      if (uploadedImagePath) await deleteProductImage(uploadedImagePath).catch(() => {});
       uploadedImagePath = null;
       return res.status(404).json({
         success: false,
         message: "Product not found",
+      });
+    }
+
+    const replacementImagePath = uploadedImagePath;
+    uploadedImagePath = null;
+    if (replacementImagePath && replacementImagePath !== previousImagePath) {
+      await deleteProductImage(previousImagePath).catch((error) => {
+        console.error("Failed to delete previous product image:", error.message);
       });
     }
 
