@@ -21,10 +21,9 @@ import "./Admin.css";
 import { API_URL } from "../config/api";
 
 const nextOrderStatuses = {
-  Pending: ["Processing", "Confirmed", "Cancelled"],
-  Processing: ["Confirmed", "Cancelled"],
-  Confirmed: ["Packed", "Cancelled"],
-  Packed: ["Shipped", "Cancelled"],
+  Pending: ["Confirmed", "Cancelled"],
+  Confirmed: ["Processing", "Cancelled"],
+  Processing: ["Shipped", "Cancelled"],
   Shipped: ["Delivered", "Cancelled"],
   Delivered: [],
   Cancelled: [],
@@ -141,8 +140,6 @@ function AdminOrders() {
         return "status-confirmed";
       case "processing":
         return "status-processing";
-      case "packed":
-        return "status-packed";
       case "shipped":
         return "status-shipped";
       case "delivered":

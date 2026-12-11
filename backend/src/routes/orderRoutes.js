@@ -315,6 +315,7 @@ router.get("/my-orders", customerMiddleware, async (req, res) => {
 
 // CUSTOMER: Read a single order's tracking details. Ownership is enforced in SQL.
 router.get("/:id/track", customerMiddleware, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1) {
     return res.status(404).json({ success: false, message: "Order not found." });
@@ -362,7 +363,7 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid order ID." });
     }
 
-    const allowedStatuses = ["Pending", "Processing", "Confirmed", "Packed", "Shipped", "Delivered", "Cancelled"];
+    const allowedStatuses = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -372,10 +373,9 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
     }
 
     const transitions = {
-      Pending: ["Processing", "Confirmed", "Cancelled"],
-      Processing: ["Confirmed", "Cancelled"],
-      Confirmed: ["Packed", "Cancelled"],
-      Packed: ["Shipped", "Cancelled"],
+      Pending: ["Confirmed", "Cancelled"],
+      Confirmed: ["Processing", "Cancelled"],
+      Processing: ["Shipped", "Cancelled"],
       Shipped: ["Delivered", "Cancelled"],
       Delivered: [],
       Cancelled: [],

@@ -5,7 +5,7 @@ import { resolveImageUrl } from "../config/api";
 import { customerFetch } from "../utils/customerAuth";
 import "./OrderTracking.css";
 
-const stages = ["Pending", "Processing", "Confirmed", "Packed", "Shipped", "Delivered"];
+const stages = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered"];
 const money = (amount) => new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(Number(amount) || 0);
 const formatDate = (value) => value ? new Date(value).toLocaleDateString("en-PK", { day: "numeric", month: "long", year: "numeric" }) : "Date unavailable";
 
@@ -19,14 +19,21 @@ export default function OrderTracking() {
   useEffect(() => {
     let active = true;
     let requestInFlight = false;
+    let refreshQueued = false;
     let hasLoadedOrder = false;
 
     const loadOrder = async () => {
-      if (requestInFlight) return;
+      if (requestInFlight) {
+        refreshQueued = true;
+        return;
+      }
       requestInFlight = true;
 
       try {
-        const response = await customerFetch(`/orders/${encodeURIComponent(id)}/track`, { method: "GET" });
+        const response = await customerFetch(`/orders/${encodeURIComponent(id)}/track`, {
+          method: "GET",
+          cache: "no-store",
+        });
         const data = await response.json().catch(() => ({}));
         if (response.status === 401) {
           navigate("/login", { replace: true });
@@ -42,17 +49,24 @@ export default function OrderTracking() {
         if (active && !hasLoadedOrder) setError(requestError.message || "Could not load order tracking.");
       } finally {
         requestInFlight = false;
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          if (refreshQueued) {
+            refreshQueued = false;
+            void loadOrder();
+          }
+        }
       }
     };
 
     loadOrder();
-    const refreshInterval = window.setInterval(loadOrder, 15000);
-    window.addEventListener("focus", loadOrder);
+    const refreshInterval = window.setInterval(() => { void loadOrder(); }, 5000);
+    const refreshOnFocus = () => { void loadOrder(); };
+    window.addEventListener("focus", refreshOnFocus);
     return () => {
       active = false;
       window.clearInterval(refreshInterval);
-      window.removeEventListener("focus", loadOrder);
+      window.removeEventListener("focus", refreshOnFocus);
     };
   }, [id, navigate]);
 

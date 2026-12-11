@@ -68,7 +68,6 @@
 .dash-status.shipped { background: #e8eff7; color: #4e7098; }
 .dash-status.processing { background: #eeeaf5; color: #75619b; }
 .dash-status.confirmed { background: #f1eadc; color: #806747; }
-.dash-status.packed { background: #e9f0e9; color: #557b57; }
 .dash-inventory-section { margin-top: 5px; }
 .dash-inventory-section .admin-section-heading p { margin-top: 5px; color: #877d70; font-size: 10px; }
 .dash-stock { color: #5d554b; font-size: 11px; font-weight: 600; white-space: nowrap; }
@@ -886,11 +885,6 @@
 .status-processing {
   background: #eeeaf5;
   color: #75619b;
-}
-
-.status-packed {
-  background: #e9f0e9;
-  color: #557b57;
 }
 
 .status-shipped {
