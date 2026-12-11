@@ -168,6 +168,7 @@ export default function StoreFooter() {
         <div><Link to="/info/privacy">Privacy Policy</Link><Link to="/info/terms">Terms &amp; Conditions</Link></div>
         <span className="store-footer-made">Made for fragrance lovers</span>
       </div>
+      <small className="store-footer-attribution">Designed &amp; developed by Hasib Zahid</small>
     </div>
   </footer>;
 }
