@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LayoutDashboard, Package, ShoppingBag, LogOut, Plus, RefreshCw, BadgePercent, TrendingUp, Users, CircleAlert, Boxes, Pencil, X, Check } from "lucide-react";
+import { Package, ShoppingBag, Plus, RefreshCw, TrendingUp, Users, CircleAlert, Boxes, Pencil, X, Check } from "lucide-react";
 import { API_URL, resolveImageUrl } from "../config/api";
+import AdminNavbar from "../components/AdminNavbar";
 
 const money = (value) => `Rs. ${Number(value || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
 const shortDate = (value, options = { month: "short", day: "numeric" }) => new Date(value).toLocaleDateString("en-PK", options);
@@ -90,11 +91,8 @@ function AdminDashboard() {
   if (!token) return null;
   const stats = data?.stats || {};
   return <div className="admin-dashboard">
-    <aside className="admin-sidebar"><div className="admin-sidebar-brand">NEXACART<span>.</span><small>ADMIN PANEL</small></div><nav>
-      <a href="#overview" className="admin-nav-active"><LayoutDashboard size={19}/>Dashboard</a><a href="#products"><Package size={19}/>Products</a><a href="/admin/orders"><ShoppingBag size={19}/>Orders</a><a href="/admin/sales"><BadgePercent size={19}/>Sales &amp; Discounts</a>
-    </nav><button className="admin-logout" onClick={logout}><LogOut size={18}/>Logout</button></aside>
     <main className="admin-main dash-main" id="overview">
-      <header className="admin-topbar dash-topbar"><div><span className="dash-kicker">STORE PERFORMANCE</span><h1>Dashboard</h1><p>Welcome back, {admin?.name || "Admin"}. Here’s your store at a glance.</p></div><button className="admin-refresh" onClick={fetchDashboard} disabled={loading}><RefreshCw size={16} className={loading ? "admin-refresh-spinning" : ""}/>Refresh</button></header>
+      <header className="admin-topbar dash-topbar"><AdminNavbar onLogout={logout} /><div><span className="dash-kicker">STORE PERFORMANCE</span><h1>Dashboard</h1><p>Welcome back, {admin?.name || "Admin"}. Here’s your store at a glance.</p></div><button className="admin-refresh" onClick={fetchDashboard} disabled={loading}><RefreshCw size={16} className={loading ? "admin-refresh-spinning" : ""}/>Refresh</button></header>
       {error && <div className="dash-error"><CircleAlert size={18}/><span>{error}</span><button onClick={fetchDashboard}>Try again</button></div>}
       {notice && <div className="dash-notice">{notice}<button aria-label="Dismiss" onClick={() => setNotice("")}><X size={15}/></button></div>}
       <section className="dash-stat-grid" aria-label="Store statistics">

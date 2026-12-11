@@ -105,15 +105,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .store-brand > span { color: var(--brand-gold); }
 .store-brand small { display: block; margin-top: 3px; color: var(--brand-muted); font: 9px Inter, sans-serif; letter-spacing: 1.3px; }
 .store-nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 26px); }
-.store-nav a, .store-nav button { position: relative; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--brand-ink); font-size: 11px; white-space: nowrap; }
+.store-nav a, .store-nav button { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; border: 0; background: transparent; color: var(--brand-ink); font-size: 11px; white-space: nowrap; }
 .store-nav a:hover, .store-nav button:hover { color: var(--brand-gold); }
-.store-nav .cart-count { position: absolute; top: -10px; left: 12px; min-width: 15px; height: 15px; font-size: 9px; }
+.store-nav .cart-count { position: absolute; top: -6px; left: 12px; min-width: 15px; height: 15px; font-size: 9px; }
 
 @media (max-width: 760px) {
   .account-page { padding: 36px 5% 60px; }
   .account-heading-row { align-items: flex-start; }
-  .account-heading h1 { font-size: clamp(30px, 8vw, 40px); }
-  .account-logout { padding: 9px; font-size: 0; }
+  .account-heading h1 { font-size: clamp(28px, 8vw, 40px); }
+  .account-logout { min-width: 40px; min-height: 40px; padding: 9px; font-size: 0; }
   .account-logout svg { width: 18px; height: 18px; }
   .account-summary > div, .account-summary > a { padding: 16px 12px; }
   .account-summary span { font-size: 8px; letter-spacing: .8px; }
@@ -122,16 +122,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .account-card { padding: 22px 18px; }
   .account-saved .account-section-title { align-items: flex-start; flex-direction: column; }
   .account-wishlist-list { grid-template-columns: 1fr; }
-  .navbar > .nav-link { font-size: 0; }
+  .navbar > .nav-link { min-width: 38px; min-height: 38px; justify-content: center; padding: 6px; font-size: 0; }
   .navbar > .nav-link svg { width: 19px; height: 19px; }
-  .navbar > .nav-link .cart-count { position: absolute; top: -8px; right: -9px; font-size: 9px; }
+  .navbar > .nav-link .cart-count { position: absolute; top: 0; right: 0; font-size: 9px; }
   .store-header { min-height: 64px; padding: 10px 4%; gap: 10px; }
-  .store-brand { font-size: 16px; }
+  .store-brand { font-size: 16px; min-width: 0; }
   .store-brand small { font-size: 7px; letter-spacing: .7px; }
-  .store-nav { gap: 12px; }
-  .store-nav a, .store-nav button { font-size: 0; }
+  .store-nav { gap: 10px; }
+  .store-nav a, .store-nav button { font-size: 0; min-width: 34px; justify-content: center; }
+  .store-nav a:not(:has(svg)) { font-size: 11px; padding: 4px 6px; }
   .store-nav svg { width: 18px; height: 18px; }
-  .store-nav .cart-count { font-size: 9px; }
+  .store-nav .cart-count { top: -2px; left: 16px; font-size: 9px; }
 }
 
 @media (min-width: 761px) and (max-width: 1050px) {
@@ -143,7 +144,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .account-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .account-summary > :first-child { border-bottom: 1px solid rgba(248,245,239,.14); }
   .account-summary > :last-child { grid-column: 1 / -1; }
-  .account-order summary { align-items: flex-start; }
+  .account-order summary { flex-wrap: wrap; align-items: flex-start; }
+  .account-order-summary-end { align-items: flex-start; }
   .account-order-summary-end > strong { font-size: 12px; }
   .account-detail-heading, .account-detail-item { grid-template-columns: minmax(0, 1fr) 32px 78px; gap: 8px; }
+  .account-detail-item > span:first-child { overflow-wrap: anywhere; }
 }

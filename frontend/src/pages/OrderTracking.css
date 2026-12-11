@@ -24,8 +24,8 @@
 .order-track-section-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .order-track-section-title > svg { color: var(--brand-gold); }
 .order-track-section-title h2,.order-track-card-heading h2 { margin-top: 5px; font: 500 22px "Playfair Display", Georgia, serif; }
-.order-track-timeline { position: relative; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 0; margin: 29px 0 4px; padding: 0; list-style: none; }
-.order-track-timeline::before { position: absolute; top: 16px; right: 10%; left: 10%; height: 2px; background: #e7dfd4; content: ""; }
+.order-track-timeline { position: relative; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; margin: 29px 0 4px; padding: 0; list-style: none; }
+.order-track-timeline::before { position: absolute; top: 16px; right: 8%; left: 8%; height: 2px; background: #e7dfd4; content: ""; }
 .order-track-step { position: relative; z-index: 1; display: grid; justify-items: center; gap: 9px; text-align: center; }
 .order-track-node { display: grid; width: 33px; height: 33px; place-items: center; border: 1px solid #ddd4c7; border-radius: 50%; background: var(--brand-paper); color: #9c9285; font-size: 10px; }
 .order-track-step.complete .order-track-node { border-color: #a17a50; background: #a17a50; color: white; }
@@ -58,20 +58,20 @@
 @keyframes order-track-spin { to { transform: rotate(360deg); } }
 @media (max-width: 680px) {
   .order-track-page { padding: 30px 5% 55px; }
-  .order-track-navigation { margin-bottom: 27px; }
+  .order-track-navigation { flex-wrap: wrap; margin-bottom: 27px; }
   .order-track-navigation a { font-size: 10px; }
-  .order-track-status-card { align-items: flex-start; padding: 16px 13px; gap: 10px; }
+  .order-track-status-card { flex-wrap: wrap; align-items: flex-start; padding: 16px 13px; gap: 10px; }
   .order-track-status-icon { width: 36px; height: 36px; flex-basis: 36px; }
   .order-track-status-card h2 { font-size: 20px; }
   .order-track-status-card > strong { font-size: 13px; }
   .order-track-progress,.order-track-card { padding: 18px 14px; }
   .order-track-details-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .order-track-timeline { grid-template-columns: 1fr; gap: 0; margin: 23px 0 0 7px; }
-  .order-track-timeline::before { top: 15px; bottom: 28px; left: 15px; width: 2px; height: auto; }
+  .order-track-timeline::before { top: 15px; bottom: 28px; left: 15px; width: 2px; height: auto; right: auto; }
   .order-track-step { grid-template-columns: 33px 1fr; justify-items: start; align-items: center; gap: 0 12px; min-height: 55px; text-align: left; }
-  .order-track-step > div { display: flex; align-items: baseline; gap: 8px; }
+  .order-track-step > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
   .order-track-step small { margin: 0; }
   .order-track-item { gap: 9px; }
   .order-track-item img { width: 47px; height: 52px; flex-basis: 47px; }

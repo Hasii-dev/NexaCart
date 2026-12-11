@@ -18,8 +18,8 @@
 .customer-info-faq a { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; color: #806747; font-size: 11px; }
 .customer-info-page a:hover { color: var(--brand-gold); }
 @media (max-width: 600px) {
-  .customer-info-page { padding: 35px 20px 58px; }
-  .customer-info-inner { width: calc(100vw - 40px); max-width: 100%; }
+  .customer-info-page { padding: 35px 16px 58px; }
+  .customer-info-inner { width: 100%; max-width: 100%; }
   .customer-info-card { width: 100%; }
   .customer-info-back { margin-bottom: 30px; }
   .customer-info-copy, .customer-info-card { padding: 20px; }
