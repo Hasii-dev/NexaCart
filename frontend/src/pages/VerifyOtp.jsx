@@ -1,9 +1,8 @@
 
 import { useContext, useRef, useState } from "react";
-import { CustomerContext } from "../utils/customerAuth";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, ArrowLeft } from "lucide-react";
-import { customerFetch, getCustomerProfile } from "../utils/customerAuth";
+import { CustomerContext, customerFetch, getCustomerProfile, getSafeReturnPath } from "../utils/customerAuth";
 
 
 function VerifyOtp() {
@@ -11,7 +10,8 @@ function VerifyOtp() {
   const location = useLocation();
   const { setCustomer } = useContext(CustomerContext);
 
-  const { challengeId, email, purpose } = location.state || {};
+  const { challengeId, email, purpose, returnTo: rawReturnTo } = location.state || {};
+  const returnTo = getSafeReturnPath(rawReturnTo);
 
   const [otp, setOtp] = useState(Array(6).fill(""));
   const [loading, setLoading] = useState(false);
@@ -79,17 +79,13 @@ function VerifyOtp() {
         throw new Error(data.message || "OTP verification failed.");
       }
 
-      try {
-        await getCustomerProfile().then((profile) => {
-          if (profile) setCustomer(profile);
-        }).catch(() => {
-          setCustomer(null);
-        });
-      } catch {
-        setCustomer(null);
+      const profile = await getCustomerProfile().catch(() => null);
+      if (!profile) {
+        throw new Error("Could not verify your customer session. Please try again.");
       }
 
-      navigate("/", { replace: true });
+      setCustomer(profile);
+      navigate(returnTo, { replace: true });
     } catch (err) {
       setError(err.message || "Unable to connect to server.");
     } finally {
@@ -100,7 +96,7 @@ function VerifyOtp() {
   return (
     <div className="admin-login-page">
       <div className="admin-login-card">
-        <Link to={purpose === "register" ? "/register" : "/login"} className="admin-back-link">
+        <Link to={purpose === "register" ? "/register" : "/login"} state={{ from: returnTo }} className="admin-back-link">
           <ArrowLeft size={17} /> Back
         </Link>
 

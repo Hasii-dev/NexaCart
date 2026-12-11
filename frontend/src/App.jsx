@@ -1026,47 +1026,94 @@ function ProtectedAdminRoute({ children }) {
   return children;
 }
 
+function mergeCartItems(baseItems = [], incomingItems = []) {
+  const merged = Array.isArray(baseItems) ? baseItems.map((item) => ({ ...item })) : [];
+  for (const incoming of Array.isArray(incomingItems) ? incomingItems : []) {
+    if (!incoming || !Number.isInteger(Number(incoming.id))) continue;
+    const id = Number(incoming.id);
+    const existing = merged.find((entry) => Number(entry.id) === id);
+    if (existing) {
+      const maxStock = Number(incoming.stock ?? existing.stock) || 1;
+      existing.quantity = Math.min(
+        (Number(existing.quantity) || 0) + (Number(incoming.quantity) || 1),
+        maxStock,
+      );
+      existing.stock = maxStock;
+    } else {
+      merged.push({ ...incoming, id });
+    }
+  }
+  return merged;
+}
+
 // Main Application with React Router
 function App() {
   const dispatch = useDispatch();
   const [customer, setCustomer] = useState(null);
+  const [customerLoading, setCustomerLoading] = useState(true);
   const cartItems = useSelector((state) => state.cart.items);
   const wishlistItems = useSelector((state) => state.wishlist.items);
-  const cartOwnerRef = useRef("guest");
+  const cartOwnerRef = useRef(null);
   const isHydratingRef = useRef(false);
   const authVersionRef = useRef(0);
 
-  useEffect(() => {
-    const version = ++authVersionRef.current;
-    let active = true;
-    getCustomerProfile()
-      .then((profile) => {
-        if (active && version === authVersionRef.current) setCustomer(profile);
-      })
-      .catch((error) => {
-        if (active && version === authVersionRef.current && error?.status === 401) {
-          setCustomer(null);
-        }
-      });
-    return () => { active = false; };
-  }, []);
-
-  const handleLogout = async () => {
+  const updateCustomer = useCallback((nextCustomer) => {
     authVersionRef.current += 1;
-    try { await logoutCustomer(); } catch (error) { void error; }
-    setCustomer(null);
+    setCustomer(nextCustomer);
+    setCustomerLoading(false);
+  }, []);
+useEffect(() => {
+  const version = ++authVersionRef.current;
+  let active = true;
+
+  getCustomerProfile()
+    .then((profile) => {
+      if (active && version === authVersionRef.current) {
+        setCustomer(profile);
+      }
+    })
+    .catch((error) => {
+      if (active && version === authVersionRef.current && error?.status === 401) {
+        setCustomer(null);
+      }
+    })
+    .finally(() => {
+      if (active && version === authVersionRef.current) {
+        setCustomerLoading(false);
+      }
+    });
+
+  return () => {
+    active = false;
   };
+}, []);
+
+const handleLogout = async () => {
+  authVersionRef.current += 1;
+  try {
+    await logoutCustomer();
+  } catch (error) {
+    void error;
+  }
+  setCustomer(null);
+};
+
 
   useEffect(() => {
+    if (customerLoading) return;
+
     const newOwner = customer ? `customer_${customer.id}` : "guest";
     if (newOwner === cartOwnerRef.current) return;
 
     const previousOwner = cartOwnerRef.current;
     const currentState = store.getState();
-    try {
-      localStorage.setItem(`nexacart_cart_${previousOwner}`, JSON.stringify(currentState.cart.items));
-      localStorage.setItem(`nexacart_wishlist_${previousOwner}`, JSON.stringify(currentState.wishlist.items));
-    } catch (error) { void error; }
+
+    if (previousOwner) {
+      try {
+        localStorage.setItem(`nexacart_cart_${previousOwner}`, JSON.stringify(currentState.cart.items));
+        localStorage.setItem(`nexacart_wishlist_${previousOwner}`, JSON.stringify(currentState.wishlist.items));
+      } catch (error) { void error; }
+    }
 
     cartOwnerRef.current = newOwner;
     isHydratingRef.current = true;
@@ -1076,26 +1123,38 @@ function App() {
       nextCart = JSON.parse(localStorage.getItem(`nexacart_cart_${newOwner}`) || "[]");
       nextWishlist = JSON.parse(localStorage.getItem(`nexacart_wishlist_${newOwner}`) || "[]");
     } catch (error) { void error; }
-    dispatch(hydrateCart(Array.isArray(nextCart) ? nextCart : []));
-    dispatch(hydrateWishlist(Array.isArray(nextWishlist) ? nextWishlist : []));
+
+    if (!Array.isArray(nextCart)) nextCart = [];
+    if (!Array.isArray(nextWishlist)) nextWishlist = [];
+
+    if (!previousOwner || (previousOwner === "guest" && newOwner.startsWith("customer_"))) {
+      nextCart = mergeCartItems(nextCart, currentState.cart.items);
+      if (previousOwner === "guest" && newOwner.startsWith("customer_")) {
+        try {
+          localStorage.removeItem("nexacart_cart_guest");
+        } catch (error) { void error; }
+      }
+    }
+
+    dispatch(hydrateCart(nextCart));
+    dispatch(hydrateWishlist(nextWishlist));
     queueMicrotask(() => { isHydratingRef.current = false; });
-  }, [customer, dispatch]);
+  }, [customer, customerLoading, dispatch]);
 
   useEffect(() => {
-    if (isHydratingRef.current) return;
+    if (isHydratingRef.current || !cartOwnerRef.current) return;
     try {
       localStorage.setItem(`nexacart_cart_${cartOwnerRef.current}`, JSON.stringify(cartItems));
     } catch (error) { void error; }
   }, [cartItems]);
 
   useEffect(() => {
-    if (isHydratingRef.current) return;
+    if (isHydratingRef.current || !cartOwnerRef.current) return;
     try {
       localStorage.setItem(`nexacart_wishlist_${cartOwnerRef.current}`, JSON.stringify(wishlistItems));
     } catch (error) { void error; }
   }, [wishlistItems]);
-  const contextValue = { customer, setCustomer, handleLogout };
-
+  const contextValue = { customer, setCustomer: updateCustomer, handleLogout, customerLoading };
   return (
     <CustomerContext.Provider value={contextValue}>
     <BrowserRouter>

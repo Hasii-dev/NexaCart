@@ -1,6 +1,8 @@
 
-import app from "./app.js";
-import pool from "./config/db.js";
+import "dotenv/config";
+
+const { default: app } = await import("./app.js");
+const { default: pool } = await import("./config/db.js");
 
 app.locals.databaseProvider = () => pool;
 

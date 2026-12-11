@@ -1,11 +1,8 @@
 
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
-
-dotenv.config();
 
 export const productUploadDirectory = fileURLToPath(
   new URL("../../uploads/products", import.meta.url)
@@ -139,7 +136,6 @@ export async function deleteProductImage(imageUrl) {
   try {
     parsedUrl = new URL(imageUrl);
   } catch {
-    // Preserve legacy local image paths and invalid URLs.
     return;
   }
 

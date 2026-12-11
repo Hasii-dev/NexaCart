@@ -29,6 +29,7 @@
   ,
 "vars": {
   "GMAIL_USER": "hasiimalik12@gmail.com",
-  "NODE_ENV": "production"
+  "NODE_ENV": "production",
+  "CORS_ORIGIN": "https://nexacart-beryl.vercel.app"
 }
 }

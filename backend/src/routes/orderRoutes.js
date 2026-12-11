@@ -1,13 +1,12 @@
 import customerMiddleware from "../middleware/customerMiddleware.js";
 import adminMiddleware from "../middleware/adminMiddleware.js";
 import express from "express";
-import optionalCustomerMiddleware from "../middleware/optionalCustomerMiddleware.js";
 import { saleDiscountAmountExpression, salePriceExpression } from "../config/salePricing.js";
 
 const router = express.Router();
 
 // POST /api/orders
-router.post("/", optionalCustomerMiddleware, async (req, res) => {
+router.post("/", customerMiddleware, async (req, res) => {
   const {
     customer_name,
     phone,
@@ -172,7 +171,7 @@ router.post("/", optionalCustomerMiddleware, async (req, res) => {
   address.trim(),
   city.trim(),
   totalAmount,
-  req.customer ? req.customer.id : null,
+  req.customer.id,
 ]
     );
 

@@ -1,12 +1,14 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Mail, LockKeyhole, ArrowLeft, Eye, EyeOff } from "lucide-react";
-import { customerFetch } from "../utils/customerAuth";
+import { customerFetch, getSafeReturnPath } from "../utils/customerAuth";
 
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = getSafeReturnPath(location.state?.from);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,10 +39,11 @@ function Login() {
 
       navigate("/verify-otp", {
         state: {
-          challengeId: data.challengeId,
-          email,
-          purpose: "login",
-        },
+  challengeId: data.challengeId,
+  email,
+  purpose: "login",
+  returnTo,
+},
       });
     } catch (err) {
       setError(err.message || "Unable to connect to server.");
@@ -112,7 +115,7 @@ function Login() {
 
         <p style={{ textAlign: "center", marginTop: "20px" }}>
           Don't have an account?{" "}
-          <Link to="/register">Create Account</Link>
+          <Link to="/register" state={{ from: returnTo }}>Create Account</Link>
         </p>
 
         <p className="admin-login-footer">

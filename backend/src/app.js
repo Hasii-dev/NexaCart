@@ -1,3 +1,4 @@
+
 import reviewRoutes from "./routes/reviewRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
@@ -13,13 +14,11 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import csrfMiddleware from "./middleware/csrfMiddleware.js";
-import dotenv from "dotenv";
 import helmet from "helmet";
 import { productUploadDirectory } from "./middleware/productImageUpload.js";
 
-dotenv.config();
-
 const app = express();
+
 const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
   .split(",")
   .map((origin) => origin.trim())
@@ -29,6 +28,7 @@ app.use(helmet());
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: "64kb" }));
+
 if (app.locals.isCloudflareWorker !== true) {
   app.use("/uploads/products", express.static(productUploadDirectory, {
     dotfiles: "deny",

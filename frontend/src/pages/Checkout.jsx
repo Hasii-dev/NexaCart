@@ -1,17 +1,18 @@
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { clearCart, syncCartPrices } from "../redux/cartSlice";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { API_URL } from "../config/api";
-import { customerFetch } from "../utils/customerAuth";
+import { customerFetch, CustomerContext } from "../utils/customerAuth";
 import ProductPrice from "../components/ProductPrice";
 
 
 function Checkout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { customer, setCustomer, customerLoading } = useContext(CustomerContext);
 
   const cartItems = useSelector((state) => state.cart.items);
   const productIds = cartItems.map((item) => item.id).sort((a, b) => a - b).join(",");
@@ -33,7 +34,16 @@ function Checkout() {
   const [priceNotice, setPriceNotice] = useState("");
 
   useEffect(() => {
-    if (!productIds) return;
+    if (!customerLoading && !customer) {
+      navigate("/login", {
+        replace: true,
+        state: { from: "/checkout" },
+      });
+    }
+  }, [customer, customerLoading, navigate]);
+
+  useEffect(() => {
+    if (!productIds || customerLoading || !customer) return;
     let current = true;
     fetch(`${API_URL}/products/pricing?ids=${productIds}`)
       .then((response) => response.json())
@@ -49,7 +59,7 @@ function Checkout() {
       })
       .catch(() => {});
     return () => { current = false; };
-  }, [dispatch, productIds, cartItems, cartPricingSignature]);
+  }, [dispatch, productIds, cartItems, cartPricingSignature, customerLoading, customer]);
 
   const total = cartItems.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
@@ -73,6 +83,18 @@ function Checkout() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (customerLoading) {
+      return;
+    }
+
+    if (!customer) {
+      navigate("/login", {
+        replace: true,
+        state: { from: "/checkout" },
+      });
+      return;
+    }
 
     if (cartItems.length === 0) {
       setError("Your cart is empty.");
@@ -100,7 +122,11 @@ function Checkout() {
       const data = await response.json();
 
       if (response.status === 401) {
-        navigate("/login", { replace: true });
+        setCustomer(null);
+        navigate("/login", {
+          replace: true,
+          state: { from: "/checkout" },
+        });
         return;
       }
 
@@ -127,6 +153,27 @@ function Checkout() {
       setLoading(false);
     }
   };
+
+  if (customerLoading) {
+    return (
+      <div className="cart-empty">
+        <h2>Checking your account</h2>
+        <p>Please wait while we verify your session.</p>
+      </div>
+    );
+  }
+
+  if (!customer) {
+    return (
+      <div className="cart-empty">
+        <h2>Sign in required</h2>
+        <p>Redirecting you to sign in before checkout...</p>
+        <Link to="/login" state={{ from: "/checkout" }}>
+          Go to Sign In
+        </Link>
+      </div>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (

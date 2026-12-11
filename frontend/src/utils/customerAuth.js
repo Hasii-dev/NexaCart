@@ -88,5 +88,20 @@ export async function logoutCustomer() {
   return data;
 }
 
+const AUTH_ONLY_PATHS = new Set(["/login", "/register", "/verify-otp"]);
+
+export function getSafeReturnPath(target) {
+  if (typeof target !== "string") return "/";
+  const trimmed = target.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return "/";
+  }
+  const pathname = trimmed.split(/[?#]/)[0];
+  if (AUTH_ONLY_PATHS.has(pathname)) {
+    return "/";
+  }
+  return trimmed;
+}
+
 export const CustomerContext = createContext(null);
 
