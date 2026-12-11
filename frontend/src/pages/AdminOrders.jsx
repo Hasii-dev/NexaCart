@@ -111,13 +111,9 @@ function AdminOrders() {
           String(order.id) === orderKey ? { ...order, status: savedOrder.status } : order
         )
       );
-      await fetchOrders();
 
       alert("Order status updated successfully!");
     } catch (err) {
-      // Reconcile in case the server committed the update but the response failed,
-      // or another admin changed the order while this page was open.
-      await fetchOrders();
       alert(err.message);
     } finally {
       updatingOrderIdsRef.current.delete(orderKey);
