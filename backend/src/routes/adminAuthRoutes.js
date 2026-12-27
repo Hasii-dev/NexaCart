@@ -1,4 +1,3 @@
-
 import rateLimit from "express-rate-limit";
 import express from "express";
 import bcrypt from "bcryptjs";
@@ -6,8 +5,64 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import pool from "../config/db.js";
 import { sendOtpEmail } from "../config/mailer.js";
+import adminMiddleware from "../middleware/adminMiddleware.js";
+import { issueCsrfToken } from "../middleware/csrfMiddleware.js";
 
 const router = express.Router();
+
+const adminCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+  };
+};
+
+const adminCsrfCookieOptions = () => ({
+  ...adminCookieOptions(),
+  httpOnly: false,
+  maxAge: 60 * 60 * 1000,
+});
+
+// Current admin session (cookie-based; used by the frontend route guard)
+router.get("/me", adminMiddleware, async (req, res) => {
+  try {
+    const db = pool;
+    const result = await db.query(
+      "SELECT id, name, email FROM admin_users WHERE id = $1",
+      [req.admin.id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Admin account not found.",
+      });
+    }
+    return res.json({ success: true, admin: result.rows[0] });
+  } catch (error) {
+    console.error("Admin profile error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while loading admin profile.",
+    });
+  }
+});
+
+// CSRF token bound to the admin session, for state-changing admin requests
+router.get("/csrf-token", adminMiddleware, (req, res) => {
+  const token = issueCsrfToken(`admin:${req.admin.id}`);
+  res.cookie("admin_csrf_token", token, adminCsrfCookieOptions());
+  return res.json({ success: true, csrfToken: token });
+});
+
+router.post("/logout", (req, res) => {
+  res.clearCookie("admin_token", adminCookieOptions());
+  res.clearCookie("admin_csrf_token", adminCsrfCookieOptions());
+  return res.json({ success: true, message: "Logged out successfully." });
+});
+
 
 const adminLoginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -275,10 +330,18 @@ router.post("/verify-otp", adminLoginLimiter, async (req, res) => {
       }
     );
 
+    // HttpOnly cookie: JS cannot read the admin token, so XSS cannot steal it.
+    res.cookie("admin_token", token, {
+      ...adminCookieOptions(),
+      maxAge: 24 * 60 * 60 * 1000,
+    });
+    const csrfToken = issueCsrfToken(`admin:${admin.id}`);
+    res.cookie("admin_csrf_token", csrfToken, adminCsrfCookieOptions());
+
     return res.status(200).json({
       success: true,
       message: "Admin login successful!",
-      token,
+      csrfToken,
       admin: {
         id: admin.id,
         name: admin.name,
