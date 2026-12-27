@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, BadgePercent, CalendarClock, Check, CircleOff, Clock3, Plus, RefreshCw, Save, Search, Sparkles, Trash2, TrendingDown, X } from "lucide-react";
 import { API_URL } from "../config/api";
+import { adminFetch } from "../utils/adminAuth";
 import SaleCountdown from "../components/SaleCountdown";
 import ProductPrice from "../components/ProductPrice";
 import "./Admin.css";
@@ -21,7 +22,6 @@ const makeDefaultForm = () => {
 
 export default function SalesManagement() {
   const navigate = useNavigate();
-  const token = sessionStorage.getItem("adminToken");
   const [sales, setSales] = useState([]);
   const [products, setProducts] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -35,15 +35,14 @@ export default function SalesManagement() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(makeDefaultForm);
 
-  const adminHeaders = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const [salesResponse, summaryResponse, productsResponse] = await Promise.all([
-        fetch(`${API_URL}/sales`, { headers: adminHeaders }),
-        fetch(`${API_URL}/sales/summary`, { headers: adminHeaders }),
+        adminFetch(`/sales`),
+        adminFetch(`/sales/summary`),
         fetch(`${API_URL}/products`),
       ]);
       const [salesData, summaryData, productsData] = await Promise.all([salesResponse.json(), summaryResponse.json(), productsResponse.json()]);
@@ -61,16 +60,12 @@ export default function SalesManagement() {
     } finally {
       setLoading(false);
     }
-  }, [adminHeaders, navigate]);
+  }, [navigate]);
 
   useEffect(() => {
-    if (!token) {
-      navigate("/admin/login", { replace: true });
-      return;
-    }
     const timer = window.setTimeout(() => { void loadData(); }, 0);
     return () => window.clearTimeout(timer);
-  }, [loadData, navigate, token]);
+  }, [loadData]);
 
   const filteredSales = useMemo(() => sales.filter((sale) => {
     const matchesSearch = `${sale.name} ${sale.description || ""}`.toLowerCase().includes(search.toLowerCase());
@@ -94,7 +89,7 @@ export default function SalesManagement() {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`${API_URL}/sales/${saleId}`, { headers: adminHeaders });
+      const response = await adminFetch(`/sales/${saleId}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not load this sale.");
       const sale = data.sale;
@@ -149,9 +144,9 @@ export default function SalesManagement() {
 
     setSaving(true);
     try {
-      const response = await fetch(`${API_URL}/sales${editingId ? `/${editingId}` : ""}`, {
+      const response = await adminFetch(`/sales${editingId ? `/${editingId}` : ""}`, {
         method: editingId ? "PUT" : "POST",
-        headers: { ...adminHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
           discount_value: Number(form.discount_value),
@@ -176,9 +171,9 @@ export default function SalesManagement() {
   const toggleStatus = async (sale) => {
     setError(""); setNotice("");
     try {
-      const response = await fetch(`${API_URL}/sales/${sale.id}/status`, {
+      const response = await adminFetch(`/sales/${sale.id}/status`, {
         method: "PATCH",
-        headers: { ...adminHeaders, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_active: !sale.is_active }),
       });
       const data = await response.json();
@@ -192,7 +187,7 @@ export default function SalesManagement() {
     if (!window.confirm(`Delete “${sale.name}”? Existing order discounts will remain in the order history.`)) return;
     setError(""); setNotice("");
     try {
-      const response = await fetch(`${API_URL}/sales/${sale.id}`, { method: "DELETE", headers: adminHeaders });
+      const response = await adminFetch(`/sales/${sale.id}`, { method: "DELETE" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not delete sale.");
       setNotice(data.message);
