@@ -1,4 +1,3 @@
-
 import reviewRoutes from "./routes/reviewRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
@@ -47,11 +46,11 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use("/api/products", productRoutes);
-app.use("/api/sales", salesRoutes);
+app.use("/api/products", csrfMiddleware, productRoutes);
+app.use("/api/sales", csrfMiddleware, salesRoutes);
 app.use("/api/orders", csrfMiddleware, orderRoutes);
-app.use("/api/admin", adminAuthRoutes);
-app.use("/api/admin/dashboard", adminDashboardRoutes);
+app.use("/api/admin", csrfMiddleware, adminAuthRoutes);
+app.use("/api/admin/dashboard", csrfMiddleware, adminDashboardRoutes);
 app.use("/api/customer", csrfMiddleware, customerAuthRoutes);
 app.use("/api/customer/recently-viewed", csrfMiddleware, recentlyViewedRoutes);
 app.use("/api/categories", categoryRoutes);
