@@ -36,6 +36,7 @@ import {
   isProductOnSale,
 } from "./utils/productFilters";
 import { getCustomerProfile, logoutCustomer, customerFetch, CustomerContext } from "./utils/customerAuth";
+import { getAdminProfile } from "./utils/adminAuth";
 import { getGuestRecentlyViewed } from "./utils/recentlyViewed";
 
 import { store } from "./redux/store";
@@ -1017,9 +1018,25 @@ function Home() {
 
 // Protect admin pages from unauthorized access
 function ProtectedAdminRoute({ children }) {
-  const token = sessionStorage.getItem("adminToken");
+  // Admin session is an HttpOnly cookie; verify it with the backend.
+  const [status, setStatus] = useState("checking");
 
-  if (!token) {
+  useEffect(() => {
+    let active = true;
+    getAdminProfile()
+      .then((admin) => {
+        if (active) setStatus(admin ? "allowed" : "denied");
+      })
+      .catch(() => {
+        if (active) setStatus("denied");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (status === "checking") return null;
+  if (status !== "allowed") {
     return <Navigate to="/admin/login" replace />;
   }
 
