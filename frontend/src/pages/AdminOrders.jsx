@@ -1,6 +1,5 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   RefreshCw,
@@ -18,7 +17,7 @@ import {
 } from "lucide-react";
 
 import "./Admin.css";
-import { API_URL } from "../config/api";
+import { adminFetch } from "../utils/adminAuth";
 
 const nextOrderStatuses = {
   Pending: ["Confirmed", "Cancelled"],
@@ -30,7 +29,6 @@ const nextOrderStatuses = {
 };
 
 function AdminOrders() {
-  const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,17 +36,12 @@ function AdminOrders() {
   const [updatingOrders, setUpdatingOrders] = useState(() => new Set());
   const updatingOrderIdsRef = useRef(new Set());
 
-  const token = sessionStorage.getItem("adminToken");
 
   const fetchOrders = useCallback(async () => {
     try {
       setError("");
 
-      const response = await fetch(`${API_URL}/orders`, {
-        headers: {
-          Authorization: `Bearer ${sessionStorage.getItem("adminToken")}`,
-        },
-      });
+      const response = await adminFetch(`/orders`);
 
       const data = await response.json();
 
@@ -65,15 +58,10 @@ function AdminOrders() {
   }, []);
 
   useEffect(() => {
-    if (!token) {
-      navigate("/admin/login", { replace: true });
-      return;
-    }
-
     // This effect loads orders after checking the admin session.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchOrders();
-  }, [fetchOrders, navigate, token]);
+  }, [fetchOrders]);
 
   const updateStatus = async (orderId, status) => {
     const orderKey = String(orderId);
@@ -83,13 +71,12 @@ function AdminOrders() {
     setUpdatingOrders((current) => new Set(current).add(orderKey));
 
     try {
-      const response = await fetch(
-        `${API_URL}/orders/${orderId}/status`,
+      const response = await adminFetch(
+        `/orders/${orderId}/status`,
         {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${sessionStorage.getItem("adminToken")}`,
           },
           body: JSON.stringify({ status }),
         }
@@ -159,7 +146,6 @@ function AdminOrders() {
     (order) => order.status?.toLowerCase() === "delivered"
   ).length;
 
-  if (!token) return null;
 
   return (
     <div className="admin-orders-page">
