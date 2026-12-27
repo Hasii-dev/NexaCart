@@ -35,8 +35,6 @@ export default function Chatbot() {
   const [typing, setTyping] = useState(false);
   const [msgs, setMsgs] = useState([{ from: "bot", text: "Assalamualaikum! Main NexaCart assistant hun. Perfume select karne mein madad karun?" }]);
   const [input, setInput] = useState("");
-  const [voice, setVoice] = useState(true);
-  const [listening, setListening] = useState(false);
   const ctx = useRef({});
   const endRef = useRef(null);
 
@@ -49,7 +47,7 @@ export default function Chatbot() {
     setInput("");
     setTyping(true);
     setTimeout(() => {
-      const ans = reply(q, ctx.current); setMsgs((m) => [...m, { from: "bot", text: ans }]); if (voice && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(ans); u.lang = "ur-PK"; u.rate = 0.95; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }
+      setMsgs((m) => [...m, { from: "bot", text: reply(q, ctx.current) }]);
       setTyping(false);
     }, 900);
   };
@@ -74,7 +72,7 @@ export default function Chatbot() {
           </div>
           <div style={{ display: "flex", gap: 6, padding: 10 }}>
             <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Message likhein..." style={{ flex: 1, padding: 10, borderRadius: 10, border: "1px solid #ddd" }} />
-            <button onClick={() => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { alert("Voice is browser mein nahi, Chrome use karein"); return; } const r = new SR(); r.lang = "ur-PK"; r.onresult = (e) => send(e.results[0][0].transcript); r.onend = () => setListening(false); setListening(true); r.start(); }} style={{ background: listening ? "#c00" : "#eee", color: listening ? "#fff" : "#111", border: 0, borderRadius: 10, padding: "0 12px", cursor: "pointer" }}>{listening ? "Sun raha..." : "🎤"}</button><button onClick={() => { setVoice(!voice); if (voice) window.speechSynthesis?.cancel(); }} style={{ background: "#eee", border: 0, borderRadius: 10, padding: "0 10px", cursor: "pointer" }}>{voice ? "🔊" : "🔇"}</button><button onClick={() => send()} style={{ background: "#111", color: "#fff", border: 0, borderRadius: 10, padding: "0 14px", cursor: "pointer" }}>Send</button>
+            <button onClick={() => send()} style={{ background: "#111", color: "#fff", border: 0, borderRadius: 10, padding: "0 14px", cursor: "pointer" }}>Send</button>
           </div>
         </div>
       )}
