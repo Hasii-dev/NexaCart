@@ -24,3 +24,4 @@ uploads/
 
 # Cloudflare Wrangler local state
 .wrangler/
+# Trigger Cloudflare deploy 2026-12-27
