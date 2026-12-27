@@ -64,7 +64,7 @@ router.post("/logout", (req, res) => {
 
 
 const adminLoginLimiter = createRateLimiter({
-  name: "admin-auth",
+  name: "admin-login",
   windowMs: 15 * 60 * 1000,
   limit: 5,
   message: "Too many login attempts. Please try again after 15 minutes.",
@@ -210,7 +210,14 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
 });
 
 // STEP 2: Verify OTP and issue admin JWT
-router.post("/verify-otp", adminLoginLimiter, async (req, res) => {
+const adminOtpLimiter = createRateLimiter({
+  name: "admin-otp",
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  message: "Too many verification attempts. Please try again after 15 minutes.",
+});
+
+router.post("/verify-otp", adminOtpLimiter, async (req, res) => {
   try {
     const { challengeId, otp } = req.body || {};
 
