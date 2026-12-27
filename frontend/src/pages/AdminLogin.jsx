@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -33,6 +32,7 @@ function AdminLogin() {
 
       const response = await fetch(`${API_URL}/admin/login`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -70,6 +70,7 @@ function AdminLogin() {
 
       const response = await fetch(`${API_URL}/admin/verify-otp`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -82,7 +83,7 @@ function AdminLogin() {
         throw new Error(data.message || "OTP verification failed.");
       }
 
-      sessionStorage.setItem("adminToken", data.token);
+      sessionStorage.removeItem("adminToken"); // legacy cleanup; session is an HttpOnly cookie now
       sessionStorage.setItem("adminInfo", JSON.stringify(data.admin));
 
       navigate("/admin/dashboard", { replace: true });
