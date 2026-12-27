@@ -1,9 +1,9 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
 import "./Admin.css";
 import { API_URL } from "../config/api";
+import { adminFetch } from "../utils/adminAuth";
 import { FRAGRANCE_CONCENTRATIONS, SCENT_FAMILIES } from "../config/fragranceOptions";
 import ProductImageUpload from "../components/ProductImageUpload";
 
@@ -93,13 +93,6 @@ function EditProduct() {
     setMessage("");
 
     try {
-      const token = sessionStorage.getItem("adminToken");
-
-      if (!token) {
-        navigate("/admin/login");
-        return;
-      }
-
       const productData = new FormData();
       Object.entries({
         ...formData,
@@ -109,9 +102,8 @@ function EditProduct() {
       }).forEach(([key, value]) => productData.append(key, String(value)));
       if (imageFile) productData.append("image", imageFile);
 
-      const response = await fetch(`${API_URL}/products/${id}`, {
+      const response = await adminFetch(`/products/${id}`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
         body: productData,
       });
 
