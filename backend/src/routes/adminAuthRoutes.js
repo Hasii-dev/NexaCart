@@ -178,11 +178,19 @@ router.post("/login", adminLoginLimiter, async (req, res) => {
         [challengeId]
       );
 
-      console.error("Admin OTP email error:", emailError.message);
+      const diag = emailError.otpEmailDiagnostics || {};
+      console.error("Admin OTP email error:", JSON.stringify(diag));
+
+      // Names/reason only (never values) so the admin can fix config.
+      const detail = diag.missingEnv?.length
+        ? ` Missing in Cloudflare: ${diag.missingEnv.join(", ")}.`
+        : diag.reason
+          ? ` Provider: ${diag.provider || "email"} ${diag.status || ""} ${diag.reason}.`
+          : "";
 
       return res.status(500).json({
         success: false,
-        message: "Could not send verification email. Please try again.",
+        message: `Could not send verification email.${detail}`,
       });
     }
 
