@@ -39,7 +39,10 @@ function AdminLogin() {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok && !data.message) {
+        throw new Error("Server se jawab nahi mila. Page refresh karke dobara try karein.");
+      }
 
       if (!response.ok) {
         throw new Error(data.message || "Login failed.");
@@ -77,7 +80,10 @@ function AdminLogin() {
         body: JSON.stringify({ challengeId, otp }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok && !data.message) {
+        throw new Error("Server se jawab nahi mila. Page refresh karke dobara try karein.");
+      }
 
       if (!response.ok) {
         throw new Error(data.message || "OTP verification failed.");
