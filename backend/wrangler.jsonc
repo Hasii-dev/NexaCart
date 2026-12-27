@@ -1,0 +1,36 @@
+
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "nexacart-backend",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "96a18abc7ce3470c86d57baabc40d9a4"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "class_name": "RateLimiter"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RateLimiter"]
+    }
+  ]
+  ,
+"vars": {
+  "GMAIL_USER": "hasiimalik12@gmail.com",
+  "NODE_ENV": "production",
+  "CORS_ORIGIN": "https://nexacart-beryl.vercel.app",
+  "EMAIL_FROM": "onboarding@resend.dev"
+}
+}
