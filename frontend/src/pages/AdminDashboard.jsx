@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Package, ShoppingBag, Plus, RefreshCw, TrendingUp, Users, CircleAlert, Boxes, Pencil, X, Check } from "lucide-react";
-import { API_URL, resolveImageUrl } from "../config/api";
+import { resolveImageUrl } from "../config/api";
+import { adminFetch, logoutAdmin } from "../utils/adminAuth";
 import AdminNavbar from "../components/AdminNavbar";
 
 const money = (value) => `Rs. ${Number(value || 0).toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
@@ -35,15 +36,13 @@ function AdminDashboard() {
   const [editingStock, setEditingStock] = useState(null);
   const [savingStock, setSavingStock] = useState(false);
   const [notice, setNotice] = useState("");
-  const token = sessionStorage.getItem("adminToken");
 
   const fetchDashboard = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const headers = { Authorization: `Bearer ${sessionStorage.getItem("adminToken")}` };
       const [dashboardResponse, productsResponse] = await Promise.all([
-        fetch(`${API_URL}/admin/dashboard?grain=${grain}`, { headers }),
-        fetch(`${API_URL}/products`, { headers }),
+        adminFetch(`/admin/dashboard?grain=${grain}`),
+        adminFetch(`/products`),
       ]);
       const [dashboard, productData] = await Promise.all([dashboardResponse.json(), productsResponse.json()]);
       if (!dashboardResponse.ok) throw new Error(dashboard.message || "Could not load dashboard data.");
@@ -54,23 +53,19 @@ function AdminDashboard() {
   }, [grain]);
 
   useEffect(() => {
-    if (!token) {
-      navigate("/admin/login", { replace: true });
-      return undefined;
-    }
 
     // Dashboard fetching is asynchronous; state changes happen after the request resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchDashboard();
     window.addEventListener("focus", fetchDashboard);
     return () => window.removeEventListener("focus", fetchDashboard);
-  }, [fetchDashboard, navigate, token]);
+  }, [fetchDashboard]);
 
-  const logout = () => { sessionStorage.removeItem("adminToken"); sessionStorage.removeItem("adminInfo"); setAdmin(null); navigate("/admin/login", { replace: true }); };
+  const logout = async () => { await logoutAdmin(); setAdmin(null); navigate("/admin/login", { replace: true }); };
   const handleDelete = async (productId, productName) => {
     if (!window.confirm(`Are you sure you want to delete ${productName}?`)) return;
     try {
-      const response = await fetch(`${API_URL}/products/${productId}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      const response = await adminFetch(`/products/${productId}`, { method: "DELETE" });
       const result = await response.json(); if (!response.ok) throw new Error(result.message || "Failed to delete product.");
       await fetchDashboard();
     } catch (err) { window.alert(err.message); }
@@ -81,14 +76,13 @@ function AdminDashboard() {
     if (!window.confirm(`Update ${product.name} stock from ${product.stock} to ${stock}?`)) return;
     setSavingStock(true); setNotice("");
     try {
-      const response = await fetch(`${API_URL}/products/${product.id}/stock`, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ stock }) });
+      const response = await adminFetch(`/products/${product.id}/stock`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stock }) });
       const result = await response.json(); if (!response.ok) throw new Error(result.message || "Stock update failed.");
       setEditingStock(null); setNotice(`${product.name} stock updated.`); await fetchDashboard();
     } catch (err) { setNotice(err.message); }
     finally { setSavingStock(false); }
   };
 
-  if (!token) return null;
   const stats = data?.stats || {};
   return <div className="admin-dashboard">
     <main className="admin-main dash-main" id="overview">
