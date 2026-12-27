@@ -34,7 +34,10 @@ export function createRateLimiter({
         throw new Error("Rate limiter binding is unavailable");
       }
 
+      // Requests arrive via the Vercel rewrite, so CF-Connecting-IP is a
+      // shared Vercel egress IP. X-Forwarded-For carries the real client.
       const clientIp =
+        (req.get("x-forwarded-for") || "").split(",")[0].trim() ||
         req.get("CF-Connecting-IP") ||
         req.ip ||
         req.socket?.remoteAddress ||
